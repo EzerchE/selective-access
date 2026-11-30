@@ -2622,6 +2622,13 @@ async function waitForDebugFlush() {
   tabUrls.set(hotspot.tabId, hotspot.url);
   await send({type:"saveSettings",patch:{learnedDomains:["hotspot.example","www.hotspot.example","manual-hotspot.example"]}});
   await workerGlobal.markAutoRouteOrigin("hotspot.example", "main_frame", logicalNow());
+  await send({type:"reapply"});
+  const outagePac = evaluatePac(proxyConfig.pacScript.data);
+  assert.equal(outagePac(hotspot.url, "hotspot.example"), "SOCKS5 proxy.example:1082; DIRECT");
+  assert.equal(outagePac("http://www.hotspot.example/", "www.hotspot.example"), "SOCKS5 proxy.example:1082; DIRECT");
+  assert.equal(outagePac("wss://hotspot.example/", "hotspot.example"), "SOCKS5 proxy.example:1082");
+  assert.equal(outagePac("https://manual-hotspot.example/", "manual-hotspot.example"), "SOCKS5 proxy.example:1082");
+  assert.equal(outagePac("https://ordinary.example/", "ordinary.example"), "DIRECT");
   const hotspotReloads = reloads.length;
   const hotspotProbes = directProbeUrls.length;
   directProbeStatuses.set("hotspot.example", 301);
@@ -2630,7 +2637,7 @@ async function waitForDebugFlush() {
     await listeners.requestError({ ...hotspot, error: "net::ERR_PROXY_CONNECTION_FAILED" });
     assert.equal(reloads.length, hotspotReloads, "no reload while both paths fail");
     assert.ok(storage.learnedDomains.includes("hotspot.example"));
-    assert.equal(evaluatePac(proxyConfig.pacScript.data)(hotspot.url, "hotspot.example"), "SOCKS5 proxy.example:1082");
+    assert.equal(evaluatePac(proxyConfig.pacScript.data)(hotspot.url, "hotspot.example"), "SOCKS5 proxy.example:1082; DIRECT");
     directlyReachableHosts.add("hotspot.example");
     await new Promise(resolve => setTimeout(resolve, 130));
     assert.deepEqual(directProbeUrls.slice(hotspotProbes), Array(3).fill("https://hotspot.example/"));
@@ -2711,7 +2718,7 @@ async function waitForDebugFlush() {
   }
   assert.equal(await workerGlobal.maybeRecheckAutomaticDirectRoute(completed("still-blocked.example")),false);
   assert.ok(storage.learnedDomains.includes("still-blocked.example"));
-  assert.equal(evaluatePac(proxyConfig.pacScript.data)("https://still-blocked.example/","still-blocked.example"),"SOCKS5 proxy.example:1082");
+  assert.equal(evaluatePac(proxyConfig.pacScript.data)("https://still-blocked.example/","still-blocked.example"),"SOCKS5 proxy.example:1082; DIRECT");
   const failedCount=directProbeUrls.length;
   assert.equal(await workerGlobal.maybeRecheckAutomaticDirectRoute(completed("still-blocked.example")),false);
   assert.equal(directProbeUrls.length,failedCount,"failed checks back off for the persisted interval");
@@ -2725,13 +2732,14 @@ async function waitForDebugFlush() {
   directProbeHook=async()=>{
     const oldPac=evaluatePac(proxyConfig.pacScript.data);
     advanceClock(4_000);
-    assert.equal(oldPac("https://expired-lease.example/","expired-lease.example"),"SOCKS5 proxy.example:1082","installed PAC lease expires without worker cleanup");
+    assert.equal(oldPac("https://expired-lease.example/","expired-lease.example"),"SOCKS5 proxy.example:1082; DIRECT","installed PAC lease expires without worker cleanup");
   };
   assert.equal(await workerGlobal.maybeRecheckAutomaticDirectRoute(completed("expired-lease.example")),false);
   assert.ok(storage.learnedDomains.includes("expired-lease.example"));
   directProbeHook=async()=>{
     directProbeHook=null;
     await send({type:"saveSettings",patch:{learnedDomains:[...storage.learnedDomains],manualRouteDomains:["manual-race.example"]}});
+    assert.equal(evaluatePac(proxyConfig.pacScript.data)("https://manual-race.example/","manual-race.example"),"SOCKS5 proxy.example:1082");
   };
   directlyReachableHosts.add("manual-race.example");
   assert.equal(await workerGlobal.maybeRecheckAutomaticDirectRoute(completed("manual-race.example")),false);

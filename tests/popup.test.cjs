@@ -119,6 +119,7 @@ function createContext(options = {}) {
     runtime: {
       getManifest: () => ({ version: "4.11.12" }),
       requestUpdateCheck: options.requestUpdateCheck,
+      lastError: options.updateError,
       reload: options.reload,
       async sendMessage(message) {
         sent.push(message);
@@ -146,6 +147,7 @@ function createContext(options = {}) {
       }
     },
     tabs: {
+      create: options.createTab,
       async query() { return [{ id: 7, url: tabUrl, pendingUrl: tabPendingUrl }]; }
     }
   };
@@ -166,7 +168,7 @@ function createContext(options = {}) {
     Date,
     setTimeout,
     clearTimeout,
-    navigator: { language: "en-US", clipboard: { async writeText() {} } },
+    navigator: { language: "en-US", userAgent: options.userAgent, clipboard: { async writeText() {} } },
     location: { search },
     window: { close() {} }
   };
@@ -263,29 +265,54 @@ function lastSavePatch(sent) {
 }
 
 (async () => {
-  for (const [status, message] of [
-    ["no_update", "updateCurrent"], ["throttled", "updateThrottled"], ["update_available", "updateAvailable"]
+  assert.match(popupHtml, /<header\b[^>]*>[\s\S]*?id="appVersion"[\s\S]*?<\/header>/);
+  for (const [result, message, userAgent, managerUrl] of [
+    ["no_update", "updateCurrent"],
+    [{ status: "throttled" }, "updateThrottled", "Chrome/140 Edg/140", "edge://extensions/"],
+    [{ status: "update_available", version: "4.11.13" }, "updateAvailable"],
+    [undefined, "updateFailed", "Chrome/140", "chrome://extensions/"]
   ]) {
     let checks = 0;
     let reloads = 0;
+    const opened = [];
     const { document } = createContext({
-      state: baseState(), installType: "normal",
-      requestUpdateCheck(callback) { checks++; callback(status); },
+      state: baseState(), installType: "normal", userAgent,
+      requestUpdateCheck(callback) { checks++; callback(result); },
+      async createTab({ url }) { opened.push(url); },
       reload() { reloads++; }
     });
     await settle();
     const check = document.querySelector("#checkUpdates");
     const apply = document.querySelector("#applyUpdate");
     assert.equal(check.hidden, false);
+    assert.equal(document.querySelector("#appVersion").textContent, "v4.11.12");
     assert.equal(document.querySelector("#githubUpdates").hidden, true);
     assert.equal(checks, 0, "the native update check only runs when clicked");
     check.dispatch("click");
     await settle();
     assert.equal(checks, 1);
     assert.equal(document.querySelector("#updateStatus").textContent, messages[message].message);
-    assert.equal(apply.hidden, status !== "update_available");
+    assert.equal(apply.hidden, message !== "updateAvailable");
     if (!apply.hidden) apply.dispatch("click");
-    assert.equal(reloads, status === "update_available" ? 1 : 0);
+    assert.equal(reloads, message === "updateAvailable" ? 1 : 0);
+    const manager = document.querySelector("#openUpdateManager");
+    assert.equal(manager.hidden, !managerUrl);
+    if (managerUrl) manager.dispatch("click");
+    await settle();
+    assert.deepEqual(opened, managerUrl ? [managerUrl] : []);
+  }
+  {
+    const { document } = createContext({
+      state: baseState(), installType: "normal",
+      async createTab() { throw new Error("Browser block"); }
+    });
+    await settle();
+    const manager = document.querySelector("#openUpdateManager");
+    assert.equal(manager.hidden, false);
+    manager.dispatch("click");
+    await settle();
+    assert.equal(document.querySelector("#updateStatus").textContent,
+      messages.openUpdateManagerFailed.message.replace("$1", "chrome://extensions/"));
   }
   {
     const { document } = createContext({

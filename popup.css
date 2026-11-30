@@ -200,8 +200,6 @@ body.onboarding .proxy-settings {
 }
 
 h1 {
-  flex: 1;
-  min-width: 0;
   margin: 0;
   font-size: 13px;
   font-weight: 650;
@@ -233,6 +231,18 @@ p {
 
 .mark {
   flex: 0 0 auto;
+}
+
+.brand {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-version {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: 11px;
 }
 
 .switch {
@@ -829,6 +839,10 @@ main {
   margin-top: 8px;
   color: var(--text-2);
   font-size: 11px;
+}
+
+.update-manager {
+  margin-top: 6px;
 }
 
 /* Buy Me a Coffee brand colours, deliberately fixed in both themes: a themed

@@ -1,6 +1,6 @@
-# Reviewer test instructions — 4.19.2
+# Reviewer test instructions — 4.19.3
 
-Upload: automatic-access-4.19.2.zip. No product account, subscription, credential or license key is required. A working proxy is needed to test traffic routing; no developer-operated public test proxy is provided.
+Upload: automatic-access-4.19.3.zip. No product account, subscription, credential or license key is required. A working proxy is needed to test traffic routing; no developer-operated public test proxy is provided.
 
 ## Copy-ready reviewer instructions
 
@@ -19,6 +19,12 @@ Upload: automatic-access-4.19.2.zip. No product account, subscription, credentia
 ## Resource-block diagnostic
 
 In a controlled page that finishes loading, block a first-party script and trigger another request for the same path with a different query string. There should be no filter notice. Block a second distinct resource from the same site within ten seconds. The affected tab’s popup should show a resource-block notice with no reload action. The toolbar badge and proxy route list should be unaffected. Navigate again to clear the notice.
+
+## Proxy outage and update controls
+
+In an authorized test environment, use a directly reachable test hostname with an automatically learned document route. Stop the test proxy and reload. On an eligible connection failure, the browser should try direct access. An unlisted target remains direct. A manually selected route or a known WebSocket route retains its proxy choice.
+
+The installed version is visible in the popup header. If a store installation’s update check is limited or fails, it offers the browser’s Extensions page for manual checking.
 
 ## Automatic recovery checks
 

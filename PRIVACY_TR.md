@@ -1,6 +1,6 @@
 # Gizlilik bildirimi — Otomatik Erişim
 
-Güncelleme: 25 Kasım 2026 · Sürüm 4.19.2
+Güncelleme: 30 Kasım 2026 · Sürüm 4.19.3
 
 [English](PRIVACY.md)
 
@@ -17,6 +17,8 @@ Kurallar yalnız listelenen tam alan adlarına uygulanır; öğrenilen ana sayfa
 Yönlendirilen kaynak uyarılarında yalnız alan adı, istek türü, hata ve zaman tutulur; oturum depolamasında sekme başına en fazla 32 kayıt vardır. Geçici istek/rota ve tamamlanma takibi süreç belleğinde sınırlıdır; yol, sorgu veya içerik tutmaz. Gezinme veya sekmenin kapatılması eski sekme bağlamını temizler. Popup hatalı kaynağın alan adını gösterebilir; bunun dış durum denetimi için yine açıkça düğmeye basmanız gerekir.
 
 ## Otomatik doğrudan erişim kontrolü
+
+Otomatik öğrenilen ana sayfa rotasında proxy bağlantısı uygun bir hatayla kesilirse tarayıcı normal HTTP veya HTTPS isteğini doğrudan yeniden deneyebilir. Hedef bu isteği normal ağınız üzerinden alır. Elle seçilen ya da WebSocket kullandığı bilinen rotalarda bu geçiş uygulanmaz.
 
 Sayfa tamamlandıktan sonra uygun otomatik HTTPS ana sayfa rotalarında en sık 15 dakikada bir, çerez/kimlik bilgisi içermeyen iki HTTPS kök isteği yapılabilir. Üç saniyelik tam alan adı DIRECT kuralı, kontrolü proxy yolundan ayırır; bu sırada aynı hedefe açılan yeni bağlantılar da kısa süre doğrudan gidebilir. Son kontrol zamanı ve gözlenen WebSocket kullanımı yerel rota üst verisidir. Yeni veri alıcısı, geçmiş taraması veya otomatik dış genel durum ölçümü eklenmez. Yalnız denenen otomatik alan adı kaldırılabilir; elle seçilen, WebSocket'e özgü ve WebSocket kullanılan karma rotalar korunur. Başarısız/reddedilmiş kontrol veya eş zamanlı kaynak hatası rotayı korur. Kullanıcının ayar değişikliği önceliklidir.
 

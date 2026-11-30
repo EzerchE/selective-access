@@ -1,3 +1,17 @@
+# Automatic Access 4.19.3
+
+[Chrome Web Store](https://chromewebstore.google.com/detail/automatic-access/odfkihlhaeapopopacolhihdjdjbddeh) · [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/inlkjdjejdkmegncbjbfdgibghpbkhpf)
+
+- If the proxy connection fails, the browser can retry HTTP and HTTPS requests directly for automatically learned document routes. Unlisted sites continue to connect directly. Manually selected routes and routes known to use WebSockets preserve their proxy selection.
+- The popup header now shows the installed version. If the browser limits or fails an update check, the popup offers to open the browser’s Extensions page for a manual check.
+- Extension permissions and Windows helper binaries are unchanged.
+
+### Türkçe
+
+- Proxy bağlantısı kesildiğinde tarayıcı, otomatik öğrenilmiş ana sayfa rotalarındaki HTTP ve HTTPS isteklerini doğrudan yeniden deneyebilir. Liste dışındaki siteler doğrudan bağlanmaya devam eder. Elle seçilen ve WebSocket kullandığı bilinen rotalar proxy seçimini korur.
+- Kurulu sürüm numarası artık eklenti panelinin başlığında görünür. Tarayıcı güncelleme kontrolünü sınırlar veya tamamlayamazsa panel, elle denetim için tarayıcının Eklentiler sayfasını açmayı önerir.
+- Eklenti izinleri ve Windows yardımcı ikilileri aynı kaldı.
+
 # Automatic Access 4.19.2
 
 [Chrome Web Store](https://chromewebstore.google.com/detail/automatic-access/odfkihlhaeapopopacolhihdjdjbddeh) · [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/inlkjdjejdkmegncbjbfdgibghpbkhpf)
