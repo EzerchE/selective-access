@@ -311,11 +311,11 @@
     "description": "Tab card detail for an ignored site."
   },
   "stateRouted": {
-    "message": "Routed through the gateway",
+    "message": "Proxy route configured",
     "description": "Tab card headline when the open site is on the learned list."
   },
   "stateRoutedDetail": {
-    "message": "Chrome sends this site through your selected proxy.",
+    "message": "This site is set to use your selected proxy.",
     "description": "Tab card detail for a routed site."
   },
   "statusInconclusive": {
@@ -396,9 +396,11 @@
   "applyUpdate": { "message": "Apply update" },
   "updateChecking": { "message": "Checking for extension updates…" },
   "updateCurrent": { "message": "No extension update is available." },
-  "updateThrottled": { "message": "The browser is limiting update checks. Try again later." },
+  "updateThrottled": { "message": "The browser limited this check. On the Extensions page, enable Developer mode and select Update to check manually." },
   "updateAvailable": { "message": "An update is ready. Apply it to reload the extension." },
-  "updateFailed": { "message": "The browser could not check for updates. Try again later." },
+  "updateFailed": { "message": "The browser could not check here. On the Extensions page, enable Developer mode and select Update to check manually." },
+  "openUpdateManager": { "message": "Open Extensions page" },
+  "openUpdateManagerFailed": { "message": "Open $1 in the address bar, enable Developer mode, and select Update." },
   "proxySetupRequired": { "message": "Proxy setup required" },
   "proxySetupNotificationTitle": { "message": "Choose how Automatic Access connects" },
   "proxySetupNotificationInstallMessage": { "message": "The extension is on, but it needs a proxy before it can route unavailable sites. Choose the bundled gateway or your own proxy." },

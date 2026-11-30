@@ -311,11 +311,11 @@
     "description": "Yoksayılan site için sekme kartı açıklaması."
   },
   "stateRouted": {
-    "message": "Geçit üzerinden yönlendiriliyor",
+    "message": "Proxy rotası kayıtlı",
     "description": "Açık site öğrenilen listedeyken sekme kartı başlığı."
   },
   "stateRoutedDetail": {
-    "message": "Chrome bu siteyi seçtiğiniz proxy üzerinden açıyor.",
+    "message": "Bu site seçtiğiniz proxy’yi kullanacak şekilde ayarlandı.",
     "description": "Yönlendirilen site için sekme kartı açıklaması."
   },
   "statusInconclusive": {
@@ -396,9 +396,11 @@
   "applyUpdate": { "message": "Güncellemeyi uygula" },
   "updateChecking": { "message": "Eklenti güncellemeleri kontrol ediliyor…" },
   "updateCurrent": { "message": "Yeni eklenti güncellemesi yok." },
-  "updateThrottled": { "message": "Tarayıcı güncelleme kontrollerini sınırlıyor. Daha sonra tekrar deneyin." },
+  "updateThrottled": { "message": "Tarayıcı bu kontrolü sınırladı. Elle kontrol etmek için Eklentiler sayfasında Geliştirici modu’nu açıp Güncelle’yi seçin." },
   "updateAvailable": { "message": "Güncelleme hazır. Uyguladığınızda eklenti yeniden yüklenir." },
-  "updateFailed": { "message": "Tarayıcı güncellemeleri kontrol edemedi. Daha sonra tekrar deneyin." },
+  "updateFailed": { "message": "Tarayıcı burada güncelleme kontrolü yapamadı. Eklentiler sayfasında Geliştirici modu’nu açıp Güncelle’yi seçin." },
+  "openUpdateManager": { "message": "Eklentiler sayfasını aç" },
+  "openUpdateManagerFailed": { "message": "Adres çubuğunda $1 adresini açın, Geliştirici modu’nu etkinleştirin ve Güncelle’yi seçin." },
   "proxySetupRequired": { "message": "Proxy kurulumu gerekli" },
   "proxySetupNotificationTitle": { "message": "Otomatik Erişim bağlantı yöntemini seçin" },
   "proxySetupNotificationInstallMessage": { "message": "Eklenti açık, ancak erişilemeyen siteleri yönlendirebilmesi için bir proxy gerekir. Paketle gelen geçidi veya kendi proxy'nizi seçin." },

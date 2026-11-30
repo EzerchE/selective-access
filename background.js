@@ -536,11 +536,17 @@ routingSnapshotReady = getSettings().catch((error) => {
   console.debug("Otomatik Erişim ayarları hazırlanamadı", error);
 });
 
-function buildPacScript(settings) {
+function buildPacScript(settings, origins) {
   const directChecks = JSON.stringify(Object.fromEntries([...automaticDirectChecks]
     .filter(([, check]) => check.revision === userSettingsRevision && check.expiresAt > Date.now())
     .map(([host, check]) => [host, check.expiresAt])));
   const learnedDomains = JSON.stringify(settings.learnedDomains);
+  const fallbackDomains = JSON.stringify(settings.learnedDomains.filter(host => {
+    const family = routeFamily(host);
+    const origin = origins[family];
+    return origin?.requestType === "main_frame" && Number.isFinite(origin.learnedAt) &&
+      origin.learnedAt > 0 && !origin.usesWebSocket && !observedSocketFamilies.has(family);
+  }));
   const ignoredDomains = JSON.stringify(settings.ignoredDomains);
   const directive = PROXY_DIRECTIVES[settings.proxyType] || PROXY_DIRECTIVES.socks5;
   const proxyHost = settings.proxyHost.includes(":") ? `[${settings.proxyHost}]` : settings.proxyHost;
@@ -550,6 +556,7 @@ function buildPacScript(settings) {
 function FindProxyForURL(url, host) {
   host = host.toLowerCase().replace(/\\.$/, "");
   var learnedDomains = ${learnedDomains};
+  var fallbackDomains = ${fallbackDomains};
   var ignoredDomains = ${ignoredDomains};
   var directChecks = ${directChecks};
   var address = host.replace(/^\\[|\\]$/g, "");
@@ -604,6 +611,8 @@ function FindProxyForURL(url, host) {
   for (var i = 0; i < learnedDomains.length; i++) {
     var domain = learnedDomains[i];
     if (host === domain) {
+      // The browser tries the second route only for eligible proxy failures.
+      if (/^https?:/i.test(url) && fallbackDomains.indexOf(host) !== -1) return "${proxy}; DIRECT";
       return "${proxy}";
     }
   }
@@ -941,7 +950,7 @@ async function applyProxy({ preserveProxyError = false } = {}) {
   const config = {
     mode: "pac_script",
     pacScript: {
-      data: buildPacScript(settings),
+      data: buildPacScript(settings, await readAutoRouteOrigins()),
       mandatory: true
     }
   };
@@ -952,7 +961,7 @@ async function applyProxy({ preserveProxyError = false } = {}) {
   return { ok: true, enabled: true };
 }
 
-async function saveSettingsUnlocked(patch, { preserveProxyError = false } = {}) {
+async function saveSettingsUnlocked(patch, { preserveProxyError = false, manualDomains = [] } = {}) {
   const current = await getSettings();
   const ignoredDomains = patch.ignoredDomains === undefined
     ? current.ignoredDomains
@@ -1011,6 +1020,7 @@ async function saveSettingsUnlocked(patch, { preserveProxyError = false } = {}) 
     proxySetupReminderCount: current.proxySetupReminderCount
   };
 
+  if (manualDomains.length) await clearAutoRouteOrigins(manualDomains);
   debugEnabledCache = next.debugEnabled;
   if (!next.debugEnabled) {
     debugBuffer = [];
@@ -2107,29 +2117,32 @@ async function readAutoRouteOrigins() {
   return origins && typeof origins === "object" && !Array.isArray(origins) ? origins : {};
 }
 
-function markAutoRouteOrigin(host, requestType, now = Date.now()) {
-  return queueRouteHealth(async () => {
-    const origins = await readAutoRouteOrigins();
-    origins[routeFamily(host)] = { requestType, learnedAt: now };
-    await chrome.storage.local.set({ [AUTO_ROUTE_ORIGINS_KEY]: origins });
-  });
+async function markAutoRouteOrigin(host, requestType, now = Date.now()) {
+  const origins = await readAutoRouteOrigins();
+  origins[routeFamily(host)] = { requestType, learnedAt: now };
+  await chrome.storage.local.set({ [AUTO_ROUTE_ORIGINS_KEY]: origins });
+}
+
+async function clearAutoRouteOrigins(hosts) {
+  const [origins, health] = await Promise.all([readAutoRouteOrigins(), readRouteHealth()]);
+  let changed = false;
+  for (const host of hosts) {
+    const family = routeFamily(host);
+    changed = Object.hasOwn(origins, family) || Object.hasOwn(health, family) || changed;
+    delete origins[family];
+    delete health[family];
+  }
+  if (changed) {
+    await chrome.storage.local.set({
+      [AUTO_ROUTE_ORIGINS_KEY]: origins,
+      [ROUTE_HEALTH_KEY]: health
+    });
+  }
+  return changed;
 }
 
 function clearAutoRouteOrigin(host) {
-  return queueRouteHealth(async () => {
-    const family = routeFamily(host);
-    const [origins, health] = await Promise.all([readAutoRouteOrigins(), readRouteHealth()]);
-    const changed = Object.hasOwn(origins, family) || Object.hasOwn(health, family);
-    delete origins[family];
-    delete health[family];
-    if (changed) {
-      await chrome.storage.local.set({
-        [AUTO_ROUTE_ORIGINS_KEY]: origins,
-        [ROUTE_HEALTH_KEY]: health
-      });
-    }
-    return changed;
-  });
+  return queueRouteHealth(() => clearAutoRouteOrigins([host]));
 }
 
 async function autoRouteOrigin(host) {
@@ -2255,7 +2268,7 @@ function pruneUnverifiedRoutes(now = Date.now()) {
 }
 
 function commitLearnedRoute(host, details, error) {
-  return queueSettingsMutation(async () => {
+  return queueRouteHealth(() => queueSettingsMutation(async () => {
     const latest = await getSettings();
     if (!latest.enabled || browserOffline() || isLocalHost(host) || isCovered(host, latest.ignoredDomains)) {
       return { added: false, skipped: true, learnedDomains: latest.learnedDomains };
@@ -2269,6 +2282,7 @@ function commitLearnedRoute(host, details, error) {
       ...mainHostAliases(host, details.type)
     ]);
     const now = Date.now();
+    await markAutoRouteOrigin(host, details.type, now);
     await chrome.storage.local.set({
       learnedDomains,
       lastDetectedDomain: host,
@@ -2282,7 +2296,7 @@ function commitLearnedRoute(host, details, error) {
     });
     const applied = await applyProxy();
     return { added: true, skipped: false, learnedDomains, now, applied };
-  });
+  }));
 }
 
 // ERR_FAILED is Chrome's catch-all: a request another extension blocked, a
@@ -2509,10 +2523,6 @@ async function learnAndRetry(details) {
   const committed = await commitLearnedRoute(host, details, error);
   if (committed.skipped || !committed.added) return;
   const { learnedDomains, now, applied } = committed;
-  // Deliberately outside commitLearnedRoute: that runs on the settings queue,
-  // and a settings-queue task awaiting the health queue would close a cycle
-  // with pruneUnverifiedRoutes, which holds the health queue while it saves.
-  await markAutoRouteOrigin(host, details.type, now);
   await markRouteProvisional(host, now, details.type);
   await appendDebug("learned", {
     tabId: details.tabId,
@@ -2972,6 +2982,9 @@ chrome.webRequest.onBeforeRequest.addListener(
             if (!origins[family] || origins[family].usesWebSocket) return;
             origins[family] = { ...origins[family], usesWebSocket: true };
             await chrome.storage.local.set({ [AUTO_ROUTE_ORIGINS_KEY]: origins });
+            if (origins[family].requestType === "main_frame") {
+              await queueSettingsMutation(() => applyProxy({ preserveProxyError: true }));
+            }
           }).catch(reportAsyncError);
         }
       }
@@ -3072,9 +3085,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       {
         const patch = message.patch || {};
         userSettingsRevision += 1;
-        const state = await saveSettings(patch);
         const manualDomains = normalizeDomains(patch.manualRouteDomains || []);
-        await Promise.all(manualDomains.map((host) => clearAutoRouteOrigin(host)));
+        const state = manualDomains.length
+          ? await queueRouteHealth(() => queueSettingsMutation(() => saveSettingsUnlocked(patch, { manualDomains })))
+          : await saveSettings(patch);
         return { ok: true, state };
       }
       case "reapply":

@@ -1,6 +1,6 @@
 # Privacy policy — Automatic Access
 
-Updated: 25 November 2026 · Version 4.19.2
+Updated: 30 November 2026 · Version 4.19.3
 
 [Türkçe](PRIVACY_TR.md)
 
@@ -17,6 +17,8 @@ Rules match exact listed hostnames. Main-page learning also records the conventi
 Recent routed-resource warnings retain only hostname, request type, error and time, up to 32 per tab in session storage. Temporary request-route and completion bookkeeping is bounded in process memory and excludes paths, queries and payloads. Navigation or tab closure clears obsolete tab context. A popup can display the failed resource's hostname; an external status check for it still requires your explicit click.
 
 ## Automatic direct-access rechecks
+
+For an automatically learned document route, the browser may retry a regular HTTP or HTTPS request directly after an eligible proxy connection failure. The destination receives that request through your normal network. Manually configured routes and routes known to use WebSockets are excluded from this fallback.
 
 Completed-page activity can trigger two credential-free HTTPS origin-root checks for eligible automatic document routes, at most once per 15 minutes. A three-second exact-host DIRECT lease separates them from the proxy path; new connections to that checked hostname may also go direct briefly. Last-check time and an observed-WebSocket-use flag are stored as local route metadata. No new recipient, history scan or automatic global measurement is introduced. Checks can remove only the checked automatic hostname; manual, socket-specific and observed mixed-socket routes are preserved. A failed/denied check or concurrent resource error retains the route. User settings take priority.
 

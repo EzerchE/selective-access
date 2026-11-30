@@ -9,7 +9,10 @@
   <body>
     <header class="bar">
       <img class="mark" src="assets/icon-32.png" alt="" aria-hidden="true" width="26" height="26">
-      <h1 data-i18n="extensionName">Automatic Access</h1>
+      <div class="brand">
+        <h1 data-i18n="extensionName">Automatic Access</h1>
+        <span id="appVersion" class="app-version" title="Version" data-i18n-title="versionLabel"></span>
+      </div>
       <label class="switch" title="Enable or disable the extension" data-i18n-title="toggleTitle">
         <!-- The label carries no text, so the title on it never reaches the
              control. Without this the main on/off switch is announced as an
@@ -66,10 +69,6 @@
           <div>
             <dt data-i18n="gatewayLabel">Gateway</dt>
             <dd id="proxyPort">127.0.0.1:1080</dd>
-          </div>
-          <div>
-            <dt data-i18n="versionLabel">Version</dt>
-            <dd id="appVersion">v…</dd>
           </div>
         </dl>
         <fieldset class="proxy-settings">
@@ -157,6 +156,7 @@
         <span data-i18n="supportButton">Buy me a coffee</span>
       </a>
       <div id="updateStatus" class="update-status" role="status" aria-live="polite"></div>
+      <button id="openUpdateManager" class="btn quiet update-manager" type="button" data-i18n="openUpdateManager" hidden>Open Extensions page</button>
     </footer>
     <script src="popup-preview.js"></script>
     <script src="i18n.js"></script>

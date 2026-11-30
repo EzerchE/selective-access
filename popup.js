@@ -38,6 +38,7 @@ const elements = {
   githubUpdates: document.querySelector("#githubUpdates"),
   checkUpdates: document.querySelector("#checkUpdates"),
   applyUpdate: document.querySelector("#applyUpdate"),
+  openUpdateManager: document.querySelector("#openUpdateManager"),
   updateStatus: document.querySelector("#updateStatus"),
   debugEnabled: document.querySelector("#debugEnabled"),
   debugControls: document.querySelector("#debugControls"),
@@ -524,12 +525,16 @@ elements.finishSetup.addEventListener("click", () => window.close());
 elements.reloadExtension.addEventListener("click", () => chrome.runtime.reload());
 
 async function configureUpdateControls() {
-  if (!chrome.management?.getSelf || !chrome.runtime.requestUpdateCheck) return;
+  if (!chrome.management?.getSelf) return;
   try {
     const extension = await chrome.management.getSelf();
     if (extension.installType !== "normal") return;
     elements.githubUpdates.hidden = true;
-    elements.checkUpdates.hidden = false;
+    elements.checkUpdates.hidden = !chrome.runtime.requestUpdateCheck;
+    if (elements.checkUpdates.hidden) {
+      elements.updateStatus.textContent = t("updateFailed");
+      elements.openUpdateManager.hidden = false;
+    }
   } catch {
     // Keep the release link when the browser cannot determine the source.
   }
@@ -539,13 +544,14 @@ elements.checkUpdates.addEventListener("click", async () => {
   if (elements.checkUpdates.disabled) return;
   elements.checkUpdates.disabled = true;
   elements.applyUpdate.hidden = true;
+  elements.openUpdateManager.hidden = true;
   elements.updateStatus.textContent = t("updateChecking");
   try {
     const status = await new Promise((resolve, reject) => {
       chrome.runtime.requestUpdateCheck((result) => {
         const error = chrome.runtime.lastError;
         if (error) reject(new Error(error.message));
-        else resolve(result);
+        else resolve(typeof result === "string" ? result : result?.status);
       });
     });
     const messages = {
@@ -553,15 +559,27 @@ elements.checkUpdates.addEventListener("click", async () => {
       throttled: "updateThrottled",
       update_available: "updateAvailable"
     };
-    elements.updateStatus.textContent = t(messages[status] || "updateFailed");
+    const message = messages[status] || "updateFailed";
+    elements.updateStatus.textContent = t(message);
     elements.applyUpdate.hidden = status !== "update_available";
+    elements.openUpdateManager.hidden = message !== "updateFailed" && status !== "throttled";
   } catch {
     elements.updateStatus.textContent = t("updateFailed");
+    elements.openUpdateManager.hidden = false;
   } finally {
     elements.checkUpdates.disabled = false;
   }
 });
 elements.applyUpdate.addEventListener("click", () => chrome.runtime.reload());
+
+elements.openUpdateManager.addEventListener("click", async () => {
+  const url = /\bEdg\//.test(navigator.userAgent || "") ? "edge://extensions/" : "chrome://extensions/";
+  try {
+    await chrome.tabs.create({ url });
+  } catch {
+    elements.updateStatus.textContent = t("openUpdateManagerFailed", url);
+  }
+});
 
 // The background learns targets on its own while the popup is open, and the
 // popup used to show whatever it read when it opened. These are the stored keys
