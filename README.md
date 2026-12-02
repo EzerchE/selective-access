@@ -109,7 +109,13 @@ The popup follows the browser light or dark theme. Every control draws a keyboar
 
 [Install for Chrome](https://chromewebstore.google.com/detail/automatic-access/odfkihlhaeapopopacolhihdjdjbddeh) · [Install for Edge](https://microsoftedge.microsoft.com/addons/detail/inlkjdjejdkmegncbjbfdgibghpbkhpf)
 
-The setup tab opens automatically after installation. Choose and save a working proxy there. Use your own compatible proxy or install the optional Windows gateway from the [release downloads](https://github.com/EzerchE/selective-access/releases/latest).
+The setup tab opens automatically after installation. Choose and save a working proxy there. On Windows, we recommend the project's open-source, ByeDPI-based local gateway. You can also use your own compatible proxy.
+
+1. Download the `selective-access-helper` ZIP from the [latest stable release](https://github.com/EzerchE/selective-access/releases/latest#assets).
+2. Extract the ZIP and run `helper/install.cmd` as administrator.
+3. In the extension, choose **Bundled local gateway** and save.
+
+The helper adds a local SOCKS5 endpoint, encrypted DNS for routed requests with system DNS fallback, automatic startup, and optional sharing on a trusted Private network. To remove it, run `helper/uninstall.cmd` as administrator.
 
 ### Manual installation
 

@@ -108,7 +108,13 @@ Açılır pencere tarayıcının açık veya koyu temasını izler. Her denetim 
 
 [Chrome’a ekle](https://chromewebstore.google.com/detail/automatic-access/odfkihlhaeapopopacolhihdjdjbddeh?hl=tr) · [Edge’e ekle](https://microsoftedge.microsoft.com/addons/detail/inlkjdjejdkmegncbjbfdgibghpbkhpf)
 
-Yükleme tamamlanınca kurulum sekmesi kendiliğinden açılır. Çalışan bir proxy’yi burada seçip kaydedin. Kendi uyumlu proxy’nizi kullanabilir veya [sürüm dosyalarından](https://github.com/EzerchE/selective-access/releases/latest) isteğe bağlı Windows geçidini kurabilirsiniz.
+Yükleme tamamlanınca kurulum sekmesi kendiliğinden açılır. Çalışan bir proxy’yi burada seçip kaydedin. Windows’ta projenin açık kaynaklı, ByeDPI tabanlı yerel geçidini öneriyoruz. Kendi uyumlu proxy’nizi de kullanabilirsiniz.
+
+1. [En son kararlı sürümden](https://github.com/EzerchE/selective-access/releases/latest#assets) `selective-access-helper` adlı ZIP paketini indirin.
+2. Paketi çıkarıp `helper/install.cmd` dosyasını yönetici olarak çalıştırın.
+3. Eklentide **Paketle gelen yerel geçit** seçeneğini seçip kaydedin.
+
+Yardımcı, yerel SOCKS5 geçidini, yönlendirilen istekler için şifreli DNS ve gerektiğinde sistem DNS’ine dönüşü, otomatik başlangıcı ve güvenilir Özel ağda isteğe bağlı paylaşımı içerir. Kaldırmak için `helper/uninstall.cmd` dosyasını yönetici olarak çalıştırın.
 
 ### Elle kurulum
 
