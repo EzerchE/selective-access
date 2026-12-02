@@ -1,3 +1,15 @@
+# Automatic Access 4.19.4 — Windows LAN helper preview
+
+- The LAN relay follows a new IPv4 address on the selected adapter when Windows still recognizes the same Private network and subnet. It closes the old listener and connections before reopening.
+- Run `helper/install.cmd` to update the helper, then select **ON** once in `helper/share.cmd`. **Status** shows the address to enter on the other computer as a SOCKS5 proxy on port 1082. Clients with a saved IP must update it if the address changes.
+- Windows network identification and automated address-transition tests passed. A live DHCP renewal with a second client is pending.
+
+### Türkçe
+
+- LAN geçidi, seçilen arayüz aynı Özel ağda ve aynı alt ağda kaldığında yeni IPv4 adresine otomatik bağlanır. Adres değişince eski dinleyici ve bağlantılar kapanır.
+- Yardımcıyı `helper/install.cmd` ile güncelleyip `helper/share.cmd` içinde bir kez **AÇ** seçin. **Durum** ekranında diğer bilgisayarda SOCKS5 ve 1082 portuyla kullanılacak adres görünür. İstemcide kayıtlı IP değiştiğinde ayarı güncelleyin.
+- Windows ağ kimliği ve otomatik adres geçişi testleri geçti. İkinci cihazla gerçek DHCP yenileme testi henüz yapılmadı.
+
 # Automatic Access 4.19.3
 
 [Chrome Web Store](https://chromewebstore.google.com/detail/automatic-access/odfkihlhaeapopopacolhihdjdjbddeh) · [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/inlkjdjejdkmegncbjbfdgibghpbkhpf)

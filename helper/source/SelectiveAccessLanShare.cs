@@ -28,6 +28,7 @@ internal static class SelectiveAccessLanShare
         internal IPAddress Address;
         internal IPAddress Mask;
         internal string InterfaceId;
+        internal Guid NetworkId;
         internal string Description;
         internal string Subnet {
             get {
@@ -43,8 +44,9 @@ internal static class SelectiveAccessLanShare
         bool elevatedWindow = args.Length == 2 && args[1] == "--elevated";
         if (elevatedWindow) args = new string[] { args[0] };
         try {
-            if (args.Length == 4 && args[0] == "--service") {
+            if ((args.Length == 4 || args.Length == 5) && args[0] == "--service") {
                 Selected = ParseBinding(args[1], args[2], args[3]);
+                if (args.Length == 5) Selected.NetworkId = Guid.Parse(args[4]);
                 Entry[] table = { new Entry { Name = Name, Main = ServiceEntry }, new Entry() };
                 return StartServiceCtrlDispatcher(table) ? 0 : Marshal.GetLastWin32Error();
             }
@@ -134,9 +136,88 @@ internal static class SelectiveAccessLanShare
         finally { if (policy != null && Marshal.IsComObject(policy)) Marshal.FinalReleaseComObject(policy); }
     }
 
-    private static bool BindingPresent(Binding b) {
-        foreach (Binding current in Interfaces()) if (current.InterfaceId == b.InterfaceId && current.Address.Equals(b.Address) && current.Mask.Equals(b.Mask)) return true;
-        return false;
+    internal static Guid PrivateNetworkId(string adapterId) {
+        try {
+            var manager = (INetworkListManager)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("DCB00C01-570F-4A9B-8D69-199FDBA5723B")));
+            var connections = manager.GetNetworkConnections();
+            Guid expectedAdapter = Guid.Parse(adapterId), selected = Guid.Empty;
+            INetworkConnection connection;
+            uint fetched;
+            while (true) {
+                int result = connections.Next(1, out connection, out fetched);
+                if (result == 1 && fetched == 0) return selected;
+                if (result != 0 || fetched != 1) return Guid.Empty;
+                Guid adapter;
+                connection.GetAdapterId(out adapter);
+                if (adapter != expectedAdapter || !connection.IsConnected()) continue;
+                var network = connection.GetNetwork();
+                if (network.GetCategory() != 1) return Guid.Empty;
+                Guid candidate;
+                network.GetNetworkId(out candidate);
+                if (selected != Guid.Empty && candidate != selected) return Guid.Empty;
+                selected = candidate;
+            }
+        } catch (COMException) { return Guid.Empty; }
+        catch (InvalidCastException) { return Guid.Empty; }
+    }
+
+    // Only used slots are invoked. The preceding members preserve the Windows COM vtable layout.
+    [ComImport, Guid("DCB00000-570F-4A9B-8D69-199FDBA5723B"), InterfaceType(ComInterfaceType.InterfaceIsDual)]
+    private interface INetworkListManager {
+        void GetNetworks();
+        void GetNetwork();
+        IEnumNetworkConnections GetNetworkConnections();
+    }
+    [ComImport, Guid("DCB00006-570F-4A9B-8D69-199FDBA5723B"), InterfaceType(ComInterfaceType.InterfaceIsDual)]
+    private interface IEnumNetworkConnections {
+        void NewEnum();
+        [PreserveSig] int Next(uint count, out INetworkConnection connection, out uint fetched);
+    }
+    [ComImport, Guid("DCB00005-570F-4A9B-8D69-199FDBA5723B"), InterfaceType(ComInterfaceType.InterfaceIsDual)]
+    private interface INetworkConnection {
+        INetwork GetNetwork();
+        void IsConnectedToInternet();
+        [return: MarshalAs(UnmanagedType.VariantBool)] bool IsConnected();
+        void GetConnectivity();
+        void GetConnectionId();
+        void GetAdapterId(out Guid adapter);
+    }
+    [ComImport, Guid("DCB00002-570F-4A9B-8D69-199FDBA5723B"), InterfaceType(ComInterfaceType.InterfaceIsDual)]
+    private interface INetwork {
+        void GetName();
+        void SetName();
+        void GetDescription();
+        void SetDescription();
+        void GetNetworkId(out Guid network);
+        void GetDomainType();
+        void GetNetworkConnections();
+        void GetTimeCreatedAndConnected();
+        void IsConnectedToInternet();
+        void IsConnected();
+        void GetConnectivity();
+        int GetCategory();
+    }
+
+    internal static Binding SelectBinding(Binding selected, IEnumerable<Binding> addresses, Guid currentNetwork) {
+        bool canFollowAddress = selected.NetworkId != Guid.Empty && selected.NetworkId == currentNetwork;
+        if (selected.NetworkId != Guid.Empty && !canFollowAddress) return null;
+        Binding replacement = null;
+        bool ambiguous = false;
+        foreach (Binding current in addresses) {
+            if (current.InterfaceId != selected.InterfaceId || current.Subnet != selected.Subnet ||
+                !PermittedPeer(current.Address, selected)) continue;
+            if (current.Address.Equals(selected.Address)) return current;
+            if (!canFollowAddress) continue;
+            if (replacement != null && !replacement.Address.Equals(current.Address)) ambiguous = true;
+            replacement = current;
+        }
+        return ambiguous ? null : replacement;
+    }
+
+    private static Binding CurrentBinding(Binding selected) {
+        if (!PrivateFirewall()) return null;
+        Guid network = selected.NetworkId == Guid.Empty ? Guid.Empty : PrivateNetworkId(selected.InterfaceId);
+        return SelectBinding(selected, Interfaces(), network);
     }
 
     private static int Command(string program, string arguments, bool required) {
@@ -196,9 +277,11 @@ internal static class SelectiveAccessLanShare
         }
         Binding selected = choices[index];
         if (!PermittedPeer(selected.Address, selected)) throw new InvalidOperationException("The selected address is a network/broadcast address.");
+        selected.NetworkId = PrivateNetworkId(selected.InterfaceId);
+        if (selected.NetworkId == Guid.Empty) throw new InvalidOperationException("Windows could not identify the selected Private network.");
         Disable();
         try {
-            Command("sc.exe", "create " + Name + " binPath= \"\\\"" + installed + "\\\" --service " + selected.Address + " " + selected.Mask + " " + selected.InterfaceId + "\" start= auto depend= SelectiveAccessGateway obj= \"NT AUTHORITY\\LocalService\"", true);
+            Command("sc.exe", "create " + Name + " binPath= \"\\\"" + installed + "\\\" --service " + selected.Address + " " + selected.Mask + " " + selected.InterfaceId + " " + selected.NetworkId + "\" start= auto depend= SelectiveAccessGateway obj= \"NT AUTHORITY\\LocalService\"", true);
             // Service-scoped firewall rules require a service SID in the process
             // token. Configure it before the first start, keeping LocalService.
             Command("sc.exe", "sidtype " + Name + " unrestricted", true);
@@ -215,7 +298,8 @@ internal static class SelectiveAccessLanShare
     }
 
     internal static string FirewallArguments(Binding selected, string installed) {
-        return "advfirewall firewall add rule name=\"" + RuleName + "\" dir=in action=allow protocol=TCP localip=" + selected.Address + " localport=" + Port + " remoteip=" + selected.Subnet + " profile=private program=\"" + installed + "\" service=" + Name + " edge=no enable=yes";
+        string localScope = selected.NetworkId == Guid.Empty ? selected.Address.ToString() : selected.Subnet;
+        return "advfirewall firewall add rule name=\"" + RuleName + "\" dir=in action=allow protocol=TCP localip=" + localScope + " localport=" + Port + " remoteip=" + selected.Subnet + " profile=private program=\"" + installed + "\" service=" + Name + " edge=no enable=yes";
     }
 
     private static int ShowStatus() {
@@ -223,13 +307,13 @@ internal static class SelectiveAccessLanShare
         using (ServiceController service = new ServiceController(Name)) Console.WriteLine("LAN service: " + service.Status);
         Console.WriteLine("Private firewall eligible: " + PrivateFirewall());
         string image = Convert.ToString(Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\" + Name, "ImagePath", ""));
-        var binding = System.Text.RegularExpressions.Regex.Match(image, @"--service ([0-9.]+) ([0-9.]+) ([a-fA-F0-9-]+)");
+        var binding = System.Text.RegularExpressions.Regex.Match(image, @"--service ([0-9.]+) ([0-9.]+) ([a-fA-F0-9-]+)(?: ([a-fA-F0-9-]+))?$");
         if (binding.Success) {
             Binding selected = ParseBinding(binding.Groups[1].Value, binding.Groups[2].Value, binding.Groups[3].Value);
-            Console.WriteLine("Client / Istemci: SOCKS5 server=" + selected.Address + " port=" + Port);
-            Console.WriteLine(PrivateFirewall() && BindingPresent(selected)
-                ? "Network eligible; verify service is Running. / Ag uygun; hizmet Running olmali."
-                : "Waiting safely for the selected Private network. / Secili Ozel ag guvenle bekleniyor.");
+            if (binding.Groups[4].Success) selected.NetworkId = Guid.Parse(binding.Groups[4].Value);
+            Binding current = CurrentBinding(selected);
+            if (current != null) Console.WriteLine("Client / Istemci: SOCKS5 server=" + current.Address + " port=" + Port);
+            else Console.WriteLine("Waiting safely for the selected Private network. / Secili Ozel ag guvenle bekleniyor.");
         }
         return 0;
     }
@@ -251,22 +335,22 @@ internal static class SelectiveAccessLanShare
         // Running means the sharing supervisor is available; the listener is
         // created only while the originally selected Private binding is safe.
         Report(4, 0);
-        return RunWhenEligibleAsync(delegate { return PrivateFirewall() && BindingPresent(Selected); },
-            ServeAsync, Stop.Token);
+        return RunWhenEligibleAsync(() => CurrentBinding(Selected), ServeAsync, Stop.Token);
     }
 
-    internal static async Task RunWhenEligibleAsync(Func<bool> eligible,
-        Func<CancellationToken, Task> serve, CancellationToken stop, int pollMs = 2000) {
+    internal static async Task RunWhenEligibleAsync(Func<Binding> eligible,
+        Func<Binding, CancellationToken, Task> serve, CancellationToken stop, int pollMs = 2000) {
         try {
             while (!stop.IsCancellationRequested) {
-                if (eligible()) {
+                Binding binding = eligible();
+                if (binding != null) {
                     using (CancellationTokenSource session = CancellationTokenSource.CreateLinkedTokenSource(stop))
                     using (Timer monitor = new Timer(delegate {
-                        if (!eligible()) {
+                        if (!SameAddress(binding, eligible())) {
                             try { session.Cancel(); } catch (ObjectDisposedException) { }
                         }
                     }, null, pollMs, pollMs)) {
-                        try { await serve(session.Token).ConfigureAwait(false); }
+                        try { await serve(binding, session.Token).ConfigureAwait(false); }
                         catch (OperationCanceledException) { if (!session.IsCancellationRequested) throw; }
                         catch (SocketException) { /* Binding may vanish between check and listen; retry safely. */ }
                     }
@@ -276,15 +360,19 @@ internal static class SelectiveAccessLanShare
         } catch (OperationCanceledException) { if (!stop.IsCancellationRequested) throw; }
     }
 
-    private static async Task ServeAsync(CancellationToken token) {
+    private static bool SameAddress(Binding binding, Binding current) {
+        return current != null && binding.Address.Equals(current.Address);
+    }
+
+    private static async Task ServeAsync(Binding binding, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        if (!PrivateFirewall() || !BindingPresent(Selected)) return;
-        TcpListener listener = new TcpListener(Selected.Address, Port); listener.Start(64);
+        if (!SameAddress(binding, CurrentBinding(Selected))) return;
+        TcpListener listener = new TcpListener(binding.Address, Port); listener.Start(64);
         using (token.Register(delegate { listener.Stop(); })) {
             try {
                 while (!token.IsCancellationRequested) {
                     TcpClient client = await listener.AcceptTcpClientAsync().ConfigureAwait(false);
-                    if (!PrivateFirewall() || !BindingPresent(Selected) || !PermittedPeer(((IPEndPoint)client.Client.RemoteEndPoint).Address, Selected) || !Slots.Wait(0)) { client.Close(); continue; }
+                    if (!SameAddress(binding, CurrentBinding(Selected)) || !PermittedPeer(((IPEndPoint)client.Client.RemoteEndPoint).Address, binding) || !Slots.Wait(0)) { client.Close(); continue; }
                     Task ignored = RelayAsync(client, token).ContinueWith(delegate { Slots.Release(); });
                 }
             } catch (ObjectDisposedException) { if (!token.IsCancellationRequested) throw; }

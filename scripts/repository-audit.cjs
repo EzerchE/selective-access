@@ -169,7 +169,7 @@ if (!gatewaySourceRecord.includes(gatewayHash) ||
 }
 const sourceRecord = fs.readFileSync(path.join(root, "helper/bin/SOURCE.md"), "utf8");
 const lanShareHash = crypto.createHash("sha256").update(fs.readFileSync(path.join(root, "helper/bin/SelectiveAccessLanShare.exe"))).digest("hex").toUpperCase();
-if (lanShareHash !== "425B051EBC73598527C95DD009E0E2F573434BDCA080FAD250D78D592A8214AE" ||
+if (lanShareHash !== "E2F16D5061DB65C6D1C4D7AEF1030158CC89FC4A8809685BD4D50D0C732383ED" ||
     !fs.readFileSync(path.join(root, "helper/bin/LAN_SHARE_SOURCE.md"), "utf8").includes(lanShareHash)) {
   fail("LAN sharing binary/build record mismatch.");
 }
