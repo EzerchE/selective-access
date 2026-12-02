@@ -1,6 +1,6 @@
 # Privacy policy — Automatic Access
 
-Updated: 30 November 2026 · Version 4.19.3
+Updated: 2 December 2026 · Version 4.19.4
 
 [Türkçe](PRIVACY_TR.md)
 

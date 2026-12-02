@@ -19,8 +19,13 @@ internal static class LanShareTests {
         // binding failure, explicit STOP and a fresh service lifetime.
         using(var shutdown = new CancellationTokenSource()) {
             int safe=0, started=0, active=0, closed=0;
-            Func<bool> ready=delegate { return Volatile.Read(ref safe)==1; };
-            Func<CancellationToken,Task> serve=async delegate(CancellationToken token) {
+            var first = new SelectiveAccessLanShare.Binding { Address = Ip(192,168,50,10) };
+            var replacement = new SelectiveAccessLanShare.Binding { Address = Ip(192,168,50,11) };
+            Func<SelectiveAccessLanShare.Binding> ready=delegate {
+                int state=Volatile.Read(ref safe);
+                return state==1 ? first : state==2 ? replacement : null;
+            };
+            Func<SelectiveAccessLanShare.Binding,CancellationToken,Task> serve=async delegate(SelectiveAccessLanShare.Binding binding,CancellationToken token) {
                 Interlocked.Increment(ref started); Interlocked.Increment(ref active);
                 try { await Task.Delay(Timeout.Infinite,token); }
                 finally { Interlocked.Decrement(ref active); Interlocked.Increment(ref closed); }
@@ -38,13 +43,17 @@ internal static class LanShareTests {
             Volatile.Write(ref safe,1);
             for(int i=0;i<100 && started<2;i++) await Task.Delay(10);
             Check(started==2 && active==1,"original trusted binding restoration resumes automatically");
+            Volatile.Write(ref safe,2);
+            for(int i=0;i<100 && (started<3 || active!=1);i++) await Task.Delay(10);
+            Check(started==3 && active==1 && closed==2,"a new address replaces the previous listener and sessions");
             shutdown.Cancel(); await supervisor;
-            Check(active==0 && closed==2,"explicit STOP closes session and prevents recovery");
-            await Task.Delay(30); Check(started==2,"OFF is not undone by supervisor");
+            Check(active==0 && closed==3,"explicit STOP closes session and prevents recovery");
+            await Task.Delay(30); Check(started==3,"OFF is not undone by supervisor");
         }
         using(var restart=new CancellationTokenSource()) {
             int attempts=0;
-            var worker=SelectiveAccessLanShare.RunWhenEligibleAsync(delegate{return true;},delegate(CancellationToken token) {
+            var binding = new SelectiveAccessLanShare.Binding { Address = IPAddress.Loopback };
+            var worker=SelectiveAccessLanShare.RunWhenEligibleAsync(delegate{return binding;},delegate(SelectiveAccessLanShare.Binding address,CancellationToken token) {
                 if(Interlocked.Increment(ref attempts)==1) throw new SocketException(10049);
                 restart.Cancel(); return Task.FromResult(0);
             },restart.Token,10);
@@ -78,6 +87,18 @@ internal static class LanShareTests {
         string rule=SelectiveAccessLanShare.FirewallArguments(b,"test.exe");
         Check(rule.Contains("profile=private")&&rule.Contains("edge=no")&&rule.Contains("localport=1082")&&rule.Contains("service=SelectiveAccessLanGateway"),"firewall profile/port/edge/service scope");
         Check(rule.Contains("remoteip="+b.Subnet)&&rule.Contains("localip="+b.Address),"firewall subnet/interface scope");
+        var newAddress = new SelectiveAccessLanShare.Binding { Address=Ip(192,168,50,42), Mask=b.Mask, InterfaceId=b.InterfaceId };
+        var ambiguous = new SelectiveAccessLanShare.Binding { Address=Ip(192,168,50,43), Mask=b.Mask, InterfaceId=b.InterfaceId };
+        var otherSubnet = new SelectiveAccessLanShare.Binding { Address=Ip(192,168,51,42), Mask=b.Mask, InterfaceId=b.InterfaceId };
+        Check(SelectiveAccessLanShare.SelectBinding(b,new[]{newAddress},Guid.Empty)==null,"legacy service stays pinned");
+        b.NetworkId=Guid.NewGuid();
+        Check(SelectiveAccessLanShare.SelectBinding(b,new[]{newAddress},b.NetworkId)==newAddress,"same private network and subnet follows new address");
+        Check(SelectiveAccessLanShare.SelectBinding(b,new[]{newAddress,b},b.NetworkId)==b,"prefer configured address when it is still present");
+        Check(SelectiveAccessLanShare.SelectBinding(b,new[]{newAddress},Guid.NewGuid())==null,"different network identity refused");
+        Check(SelectiveAccessLanShare.SelectBinding(b,new[]{otherSubnet},b.NetworkId)==null,"different subnet refused");
+        Check(SelectiveAccessLanShare.SelectBinding(b,new[]{newAddress,ambiguous},b.NetworkId)==null,"ambiguous addresses refused");
+        var dynamicRule=SelectiveAccessLanShare.FirewallArguments(b,"test.exe");
+        Check(dynamicRule.Contains("localip="+b.Subnet)&&dynamicRule.Contains("remoteip="+b.Subnet),"firewall permits only the original subnet on both sides");
         var fake = new TcpListener(IPAddress.Loopback,0); fake.Start();
         var relay = new TcpListener(IPAddress.Loopback,0); relay.Start();
         using(var stop=new CancellationTokenSource())using(var user=new TcpClient()) {

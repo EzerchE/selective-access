@@ -1,6 +1,6 @@
 # Optional Windows ByeDPI helper
 
-Release package: 4.19.3. Native binaries are unchanged from 4.18.5; this extension release needs no helper reinstall.
+Release package: 4.19.4 (preview). Update the helper and select ON once to enable address changes within the trusted network.
 
 The helper requires .NET Framework 4.6 or later. It is prepared for current Windows 10/11 runtimes; older runtimes have not been validated.
 
@@ -8,7 +8,7 @@ The helper requires .NET Framework 4.6 or later. It is prepared for current Wind
 
 After installation, double-click share.cmd. Choose 1 to enable, 2 to disable, or 3 for status. Changes request administrator approval. ON prints the selected server address and port 1082; another computer uses Custom proxy → SOCKS5 with that address/port and needs no helper. Multiple eligible interfaces require selection.
 
-Sharing starts OFF after install/update. It supports only private IPv4 Ethernet/Wi-Fi, an enabled Private-profile firewall with no excluded interfaces, and clients from that exact subnet. Public/Domain/mixed profiles are refused. Network changes close the listener and active connections; an enabled supervisor waits without listening and automatically resumes only when the originally selected Private interface/address/subnet returns. This also handles startup before the network is ready. OFF/uninstall removes the supervisor; changing the selected address permanently requires selecting ON again. OFF removes the separate LAN service/rule while retaining the loopback helper. uninstall.cmd removes both. No firewall profile or DNS setting is changed. Public destinations only; LAN clients cannot proxy into private/loopback services. Use a trusted LAN: there is no client authentication. Do not forward port 1082 from your router.
+Sharing starts OFF after install/update. It supports only private IPv4 Ethernet/Wi-Fi, an enabled Private-profile firewall with no excluded interfaces, and clients from that exact subnet. Public/Domain/mixed profiles are refused. After an IPv4 change, the supervisor closes active relay connections and binds the new address only on the originally selected Private Windows network, adapter and subnet. Ineligible or ambiguous connections leave it waiting. Status displays the current address for clients. OFF removes the separate LAN service/rule while retaining the loopback helper. uninstall.cmd removes both. No firewall profile or DNS setting is changed. Public destinations only; LAN clients cannot proxy into private/loopback services. Use a trusted LAN: there is no client authentication. Do not forward port 1082 from your router.
 
 Kurulumdan sonra share.cmd dosyasını açın: 1 paylaşımı açar, 2 kapatır, 3 sunucu adresi ve durumu gösterir. Diğer bilgisayarda Özel proxy → SOCKS5, gösterilen adres ve 1082 portunu kaydedin. İstemcide yardımcı/yönetici izni gerekmez. Sunucudaki değişiklikler yönetici onayı ister. Paylaşım kurulum/güncelleme sonrası kapalıdır; yalnız Özel ağ ve aynı alt ağ desteklenir. Kapatma yalnız LAN hizmetini/kuralını, uninstall.cmd tüm yardımcıları kaldırır.
 

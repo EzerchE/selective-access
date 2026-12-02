@@ -1,6 +1,6 @@
 # Gizlilik bildirimi — Otomatik Erişim
 
-Güncelleme: 30 Kasım 2026 · Sürüm 4.19.3
+Güncelleme: 2 Aralık 2026 · Sürüm 4.19.4
 
 [English](PRIVACY.md)
 

@@ -6,11 +6,11 @@ Automatic Access is a browser extension for Edge and Chrome. Choose a working pr
 
 [Install for Chrome](https://chromewebstore.google.com/detail/automatic-access/odfkihlhaeapopopacolhihdjdjbddeh) · [Install for Edge](https://microsoftedge.microsoft.com/addons/detail/inlkjdjejdkmegncbjbfdgibghpbkhpf) · [Manual installation](#manual-installation)
 
-Current version: **4.19.3**. Automatically learned document routes support direct retry when the proxy connection fails. The popup shows the installed version and offers a manual update path if needed. See [release notes](RELEASE_NOTES.md).
+Current version: **4.19.4** (preview). The Windows LAN helper follows IPv4 changes within the selected Private network and subnet. See [release notes](RELEASE_NOTES.md).
 
-LAN sharing stays enabled across host restarts. Its supervisor waits without listening while the original interface/address/subnet or Private firewall is unavailable, then resumes automatically when that same safe binding returns. Unsafe transitions close the listener and active sessions; OFF/uninstall removes the supervisor and cannot auto-resume. If the selected address changes permanently, select ON once to bind the new trusted address. Helper updates still start sharing OFF.
+An enabled LAN share resumes on the selected Private network and subnet after restart. The helper follows a new IPv4 address on that network, and Status shows the address clients should use. After a helper update, select ON once to enable sharing.
 
-Store preparation: [localized listing](STORE_LISTING.md), [application fields and data disclosures](STORE_SUBMISSION.md), [reviewer instructions](STORE_REVIEWER_GUIDE.md), and [verification/account steps](STORE_READINESS.md). The runtime upload is automatic-access-4.19.3.zip; the helper and store-materials ZIPs are separate. Preparing these files is not a store submission or approval.
+Store preparation: [localized listing](STORE_LISTING.md), [application fields and data disclosures](STORE_SUBMISSION.md), [reviewer instructions](STORE_REVIEWER_GUIDE.md), and [verification/account steps](STORE_READINESS.md). The runtime upload is automatic-access-4.19.4.zip; the helper and store-materials ZIPs are separate. Preparing these files is not a store submission or approval.
 
 <img src="assets/store/screenshot-routing.png" alt="Automatic Access base interface: selective routing and proxy setup" width="620">
 
@@ -132,7 +132,7 @@ Sharing is optional and **OFF after every helper install/update**. The normal lo
 4. On another computer, open extension Advanced → Custom proxy → SOCKS5, enter that server address and port 1082, then agree/save. This client needs no Windows helper or administrator permission.
 5. To stop sharing, run helper/share.cmd and choose **2 — OFF**. This removes only the dedicated LAN service/firewall rule; local browsing through port 1080 continues. Run helper/uninstall.cmd as administrator to remove all project helper services.
 
-Only RFC1918 IPv4 on an active Ethernet/Wi-Fi interface is eligible. The Windows profile must be Private, its firewall enabled with no excluded interfaces; Public, Domain and mixed profiles are refused. Both firewall and application checks limit clients to the selected interface's exact subnet. IPv6 and wildcard listeners are not used. A profile, address or subnet change stops the relay and active connections; the supervisor waits and resumes automatically only when the original trusted binding returns. A permanent binding change requires selecting ON again. A helper update turns sharing off; an explicitly enabled share otherwise starts with Windows when the same eligible binding is available.
+Only RFC1918 IPv4 on an active Ethernet/Wi-Fi interface is eligible. The Windows profile must be Private, its firewall enabled with no excluded interfaces; Public, Domain and mixed profiles are refused. Both firewall and application checks limit clients to the selected interface's exact subnet. IPv6 and wildcard listeners are not used. The relay closes old connections before following a new address in the same selected Private network and subnet. Other networks and ambiguous addresses leave it waiting. Use Status to find the current address. Re-enable sharing after a helper update.
 
 Use this only on a trusted LAN: any device in the permitted subnet can use the unauthenticated SOCKS5 proxy. LAN SOCKS transport is unencrypted; HTTPS/WSS content remains end-to-end encrypted. Do not port-forward 1082 on your router. NAT that rewrites an external source as a local client cannot be distinguished by subnet checks alone. Guest-Wi-Fi/client isolation may prevent clients from connecting. A stable host address (for example a router DHCP reservation) avoids reconfiguration.
 
