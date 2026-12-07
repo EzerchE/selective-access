@@ -54,7 +54,7 @@ if (!globalThis.chrome?.runtime?.getManifest && location.protocol !== "chrome-ex
   })();
 
   let previewState = {
-    schemaVersion: 11,
+    schemaVersion: 12,
     enabled: true,
     learnedDomains: [],
     ignoredDomains: [],
@@ -103,7 +103,9 @@ if (!globalThis.chrome?.runtime?.getManifest && location.protocol !== "chrome-ex
       getManifest: () => ({ version: previewVersion }),
       async sendMessage(message) {
         if (message?.type === "saveSettings") {
-          previewState = { ...previewState, ...(message.patch || {}) };
+          const { addRoute, ...patch } = message.patch || {};
+          previewState = { ...previewState, ...patch };
+          if (addRoute) previewState.learnedDomains = [...new Set([...previewState.learnedDomains, addRoute])].sort();
           return { ok: true, state: { ...previewState, applyResult: { ok: true } } };
         }
         if (message?.type === "getState") return { ok: true, state: previewState };

@@ -233,6 +233,27 @@ p {
   flex: 0 0 auto;
 }
 
+.route-tools {
+  margin-top: 8px;
+}
+
+.route-form {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px;
+}
+
+.route-option {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.route-option input {
+  flex: 0 0 auto;
+  margin: 2px 0 0;
+}
+
 .brand {
   flex: 1;
   min-width: 0;
@@ -308,6 +329,7 @@ main {
 
 .tab-card,
 .diag,
+.route-tools,
 .adv {
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -589,14 +611,16 @@ main {
   margin-bottom: 13px;
 }
 
-.adv summary {
+.adv summary,
+.route-tools summary {
   padding: 10px 14px;
   cursor: pointer;
   font-size: 12px;
   font-weight: 650;
 }
 
-.adv[open] summary {
+.adv[open] summary,
+.route-tools[open] summary {
   border-bottom: 1px solid var(--line);
 }
 

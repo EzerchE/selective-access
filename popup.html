@@ -61,6 +61,18 @@
         </div>
         <div id="domainList" class="list" role="tabpanel" aria-labelledby="tabRouted"></div>
         <div id="ignoredList" class="list" role="tabpanel" aria-labelledby="tabIgnored" hidden></div>
+        <details class="route-tools">
+          <summary data-i18n="routeTools">Add site or domain</summary>
+          <form id="routeForm" class="route-form">
+            <label for="routeInput" data-i18n="routeDomain">Domain or URL</label>
+            <input id="routeInput" type="text" autocomplete="off" spellcheck="false" placeholder="example.com" aria-describedby="routeScopeHint">
+            <label class="route-option"><input id="routeSubdomains" type="checkbox"> <span data-i18n="routeSubdomains">Include the root domain and all subdomains</span></label>
+            <p id="routeScopeHint" class="fineprint" aria-live="polite"></p>
+            <button id="addRoute" class="btn quiet" type="submit" data-i18n="addRoute">Add route</button>
+            <label class="route-option"><input id="autoSiteScope" type="checkbox"> <span data-i18n="autoSiteScope">Include subdomains when automatically learning a new site</span></label>
+            <p class="fineprint" data-i18n="autoSiteScopeHint">Applies to newly learned pages. Add services on different domains separately.</p>
+          </form>
+        </details>
       </section>
 
       <details class="adv">
@@ -160,6 +172,8 @@
     </footer>
     <script src="popup-preview.js"></script>
     <script src="i18n.js"></script>
+    <script src="assets/public-suffix-data.js"></script>
+    <script src="site-scope.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

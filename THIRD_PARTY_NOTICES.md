@@ -1,5 +1,7 @@
 # Üçüncü taraf bildirimleri
 
+`assets/public-suffix-data.js` Mozilla Public License 2.0 kapsamındaki [Public Suffix List](https://github.com/publicsuffix/list/tree/adbe358022d5d7024cbdfbbaa3c5e3f2ceac834c) verisinin ASCII alan adlarına dönüştürülmüş kopyasıdır. Kaynak liste ve lisans metni bağlı depoda bulunur. Bu veri, hizmet sağlayıcılarının ortak alan adlarının tek bir site kapsamı olarak eklenmesini önler.
+
 SelectiveAccessLanShare.exe bu projenin helper/source/SelectiveAccessLanShare.cs kaynağından üretilir; kök MIT lisansı kapsamındadır. Kaynak/derleme/hash kaydı helper/bin/LAN_SHARE_SOURCE.md dosyasındadır.
 
 `helper/bin/ciadpi.exe`, [hufrea/byedpi](https://github.com/hufrea/byedpi) projesinden türetilmiş bir üçüncü taraf ikilidir.

@@ -60,7 +60,7 @@ class FakeElement {
     this.listeners[type].push(handler);
   }
   dispatch(type) {
-    for (const handler of this.listeners[type] || []) handler({ type });
+    for (const handler of this.listeners[type] || []) handler({ type, preventDefault() {} });
   }
 }
 
@@ -175,6 +175,8 @@ function createContext(options = {}) {
   context.globalThis = context;
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(root, "i18n.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(root, "assets/public-suffix-data.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(root, "site-scope.js"), "utf8"), context);
   vm.runInContext(fs.readFileSync(path.join(root, "popup.js"), "utf8"), context);
   // The background mutates stored state while the popup is open; the test needs
   // the same handle so a storage event has something new to read back.
@@ -228,7 +230,7 @@ function previewBanner(document) {
 
 function baseState(overrides = {}) {
   return {
-    schemaVersion: 11,
+    schemaVersion: 12,
     enabled: true,
     learnedDomains: ["blocked.example", "portal.example"],
     ignoredDomains: ["ignored.example"],
@@ -266,6 +268,19 @@ function lastSavePatch(sent) {
 
 (async () => {
   assert.match(popupHtml, /<header\b[^>]*>[\s\S]*?id="appVersion"[\s\S]*?<\/header>/);
+  {
+    const {document, sent} = createContext({state:baseState(),tabUrl:"https://api.portal.example/path"});
+    await settle();
+    assert.equal(document.querySelector("#routeInput").value,"api.portal.example");
+    document.querySelector("#routeSubdomains").checked = true;
+    document.querySelector("#routeForm").dispatch("submit");
+    await settle();
+    assert.equal(sent.find(message => message.type === "saveSettings")?.patch.addRoute,"*.portal.example");
+    document.querySelector("#autoSiteScope").checked = true;
+    document.querySelector("#autoSiteScope").dispatch("change");
+    await settle();
+    assert.equal(sent.filter(message => message.type === "saveSettings").at(-1)?.patch.autoSiteScope,true);
+  }
   for (const [result, message, userAgent, managerUrl] of [
     ["no_update", "updateCurrent"],
     [{ status: "throttled" }, "updateThrottled", "Chrome/140 Edg/140", "edge://extensions/"],

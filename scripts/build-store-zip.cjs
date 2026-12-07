@@ -21,6 +21,8 @@ const PACKAGED_FILES = Object.freeze([
   "popup.css",
   "popup.js",
   "i18n.js",
+  "site-scope.js",
+  "assets/public-suffix-data.js",
   "_locales/en/messages.json",
   "_locales/tr/messages.json",
   "assets/icon-16.png",

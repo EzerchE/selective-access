@@ -1,3 +1,5 @@
+importScripts("assets/public-suffix-data.js", "site-scope.js");
+
 function t(key, substitutions) {
   return chrome.i18n?.getMessage?.(key, substitutions) || key;
 }
@@ -12,9 +14,10 @@ function reportAsyncError(error) {
 }
 
 const DEFAULT_SETTINGS = Object.freeze({
-  schemaVersion: 11,
+  schemaVersion: 12,
   enabled: true,
   learnedDomains: [],
+  autoSiteScope: false,
   ignoredDomains: [],
   proxyHost: "127.0.0.1",
   proxyPort: 1080,
@@ -232,7 +235,7 @@ let debugBuffer = [];
 let debugFlushTimer = null;
 let debugWriteQueue = Promise.resolve();
 let settingsMutationQueue = Promise.resolve();
-let routingSnapshot = { enabled: false, learnedDomains: [] };
+let routingSnapshot = { enabled: false, learnedDomains: [], ignoredDomains: [] };
 let routingSnapshotReady = null;
 
 // Chrome tears the service worker down after roughly thirty seconds without an
@@ -416,7 +419,7 @@ function normalizeDomain(value) {
   try {
     const withScheme = candidate.includes("://") ? candidate : `https://${candidate}`;
     const hostname = new URL(withScheme).hostname.replace(/^\.+|\.+$/g, "");
-    if (!hostname || hostname === "localhost" || hostname.includes(" ")) return null;
+    if (!hostname || hostname === "localhost" || hostname.includes(" ") || hostname.includes("*")) return null;
     return hostname;
   } catch {
     return null;
@@ -429,12 +432,25 @@ function normalizeDomains(values) {
     .filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 
+function normalizeRoutes(values) {
+  return [...new Set((Array.isArray(values) ? values : [])
+    .map(value => SiteScope.normalize(value, normalizeDomain)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+}
+
 function isCovered(host, domains) {
   return domains.some((domain) => host === domain || host.endsWith(`.${domain}`));
 }
 
 function isLearned(host, domains) {
-  return domains.includes(host);
+  return Boolean(host && domains.some(rule => SiteScope.matches(host, rule)));
+}
+
+function isRouted(host, settings) {
+  return isLearned(host, settings.learnedDomains) && !isCovered(host, settings.ignoredDomains);
+}
+
+function hasSiteScope(host, domains) {
+  return domains.some(rule => rule.startsWith("*.") && SiteScope.matches(host, rule));
 }
 
 function mainHostAliases(host, requestType = "main_frame") {
@@ -472,8 +488,8 @@ async function getSettings() {
   const saved = await chrome.storage.local.get(PERSISTED_DEFAULTS);
   const proxyMode = normalizeProxyMode(saved.proxyMode);
   const ignoredDomains = normalizeDomains(saved.ignoredDomains);
-  const learnedDomains = normalizeDomains(saved.learnedDomains)
-    .filter((domain) => !isCovered(domain, ignoredDomains));
+  const learnedDomains = normalizeRoutes(saved.learnedDomains)
+    .filter((domain) => !isCovered(SiteScope.base(domain), ignoredDomains));
   const settings = {
     ...PERSISTED_DEFAULTS,
     ...saved,
@@ -481,6 +497,7 @@ async function getSettings() {
     enabled: Boolean(saved.enabled),
     debugEnabled: Boolean(saved.debugEnabled),
     learnedDomains,
+    autoSiteScope: Boolean(saved.autoSiteScope),
     ignoredDomains,
     proxyMode,
     proxyType: proxyMode === "custom" ? normalizeProxyType(saved.proxyType) : DEFAULT_SETTINGS.proxyType,
@@ -493,7 +510,8 @@ async function getSettings() {
   };
   routingSnapshot = {
     enabled: settings.enabled,
-    learnedDomains: settings.learnedDomains
+    learnedDomains: settings.learnedDomains,
+    ignoredDomains: settings.ignoredDomains
   };
   return settings;
 }
@@ -541,6 +559,9 @@ function buildPacScript(settings, origins) {
     .filter(([, check]) => check.revision === userSettingsRevision && check.expiresAt > Date.now())
     .map(([host, check]) => [host, check.expiresAt])));
   const learnedDomains = JSON.stringify(settings.learnedDomains);
+  const automaticRoutes = JSON.stringify(settings.learnedDomains.filter(host => Object.hasOwn(origins, routeFamily(host))));
+  const siteBoundaries = JSON.stringify(Object.fromEntries(settings.learnedDomains.filter(rule => rule.startsWith("*."))
+    .map(rule => [rule, SiteScope.delegatedZones(SiteScope.base(rule))])));
   const fallbackDomains = JSON.stringify(settings.learnedDomains.filter(host => {
     const family = routeFamily(host);
     const origin = origins[family];
@@ -556,6 +577,8 @@ function buildPacScript(settings, origins) {
 function FindProxyForURL(url, host) {
   host = host.toLowerCase().replace(/\\.$/, "");
   var learnedDomains = ${learnedDomains};
+  var automaticRoutes = ${automaticRoutes};
+  var siteBoundaries = ${siteBoundaries};
   var fallbackDomains = ${fallbackDomains};
   var ignoredDomains = ${ignoredDomains};
   var directChecks = ${directChecks};
@@ -608,13 +631,25 @@ function FindProxyForURL(url, host) {
   // Embedded expiry restores normal proxy selection even if the worker ends
   // during a check. Only the exact checked hostname can temporarily go direct.
   if (directChecks[host] && Date.now() < directChecks[host]) return "DIRECT";
-  for (var i = 0; i < learnedDomains.length; i++) {
-    var domain = learnedDomains[i];
-    if (host === domain) {
-      // The browser tries the second route only for eligible proxy failures.
-      if (/^https?:/i.test(url) && fallbackDomains.indexOf(host) !== -1) return "${proxy}; DIRECT";
-      return "${proxy}";
+  var selected = learnedDomains.indexOf(host) !== -1 ? host : null;
+  for (var j = 0; j < learnedDomains.length; j++) {
+    var rule = learnedDomains[j];
+    if (rule.indexOf("*.") !== 0) continue;
+    var base = rule.slice(2);
+    if ((host === base || dnsDomainIs(host, "." + base)) &&
+        !siteBoundaries[rule].some(function(zone) {
+          if (zone.indexOf("*.") === 0) return dnsDomainIs(host, "." + zone.slice(2));
+          return host === zone || dnsDomainIs(host, "." + zone);
+        }) &&
+        (!selected || automaticRoutes.indexOf(selected) !== -1 || automaticRoutes.indexOf(rule) === -1)) {
+      selected = rule;
+      break;
     }
+  }
+  if (selected) {
+    // The browser tries the second route only for eligible proxy failures.
+    if (/^https?:/i.test(url) && fallbackDomains.indexOf(selected) !== -1) return "${proxy}; DIRECT";
+    return "${proxy}";
   }
 
   return "DIRECT";
@@ -662,12 +697,12 @@ function connectionStateForTab(settings, tabId) {
   if (!host) return "unavailable";
   const routedHosts = tabRoutedHosts.get(tabId);
   const routedDependency = routedHosts && [...routedHosts]
-    .some((routedHost) => isLearned(routedHost, settings.learnedDomains));
+    .some((routedHost) => isRouted(routedHost, settings));
   if (settings.lastProxyError &&
-      (isLearned(host, settings.learnedDomains) || routedDependency)) return "gatewayError";
+      (isRouted(host, settings) || routedDependency)) return "gatewayError";
   if (tabConnectionResults.get(tabId) === "failed") return "unreachable";
   if (activeRequestIssues(tabId, settings).length > 0) return "issue";
-  if (isLearned(host, settings.learnedDomains) || routedDependency) return "routed";
+  if (isRouted(host, settings) || routedDependency) return "routed";
   if (tabConnectionResults.get(tabId) === "loading") return "loading";
   if (!["success", "complete"].includes(tabConnectionResults.get(tabId))) return "unavailable";
   return "direct";
@@ -774,7 +809,7 @@ async function getTabContext(tabId) {
 function activeRequestIssues(tabId, settings) {
   if (!settings.enabled) return [];
   return (tabRequestIssues.get(tabId) || []).filter((issue) =>
-    isLearned(issue.host, settings.learnedDomains) && !isCovered(issue.host, settings.ignoredDomains));
+    isRouted(issue.host, settings) && !isCovered(issue.host, settings.ignoredDomains));
 }
 
 function recordRequestIssue(details, error) {
@@ -831,7 +866,7 @@ async function trackCompletedRoute(details) {
     return false;
   }
   const host = getRequestHost(details);
-  if (!host || !isLearned(host, routingSnapshot.learnedDomains)) return false;
+  if (!host || !isRouted(host, routingSnapshot)) return false;
   const routedHosts = tabRoutedHosts.get(details.tabId) || new Set();
   const changed = !routedHosts.has(host);
   routedHosts.add(host);
@@ -966,10 +1001,15 @@ async function saveSettingsUnlocked(patch, { preserveProxyError = false, manualD
   const ignoredDomains = patch.ignoredDomains === undefined
     ? current.ignoredDomains
     : normalizeDomains(patch.ignoredDomains);
-  const learnedDomains = (patch.learnedDomains === undefined
-    ? current.learnedDomains
-    : normalizeDomains(patch.learnedDomains))
-    .filter((domain) => !isCovered(domain, ignoredDomains));
+  const addedRoute = patch.addRoute === undefined ? null : SiteScope.normalize(patch.addRoute, normalizeDomain);
+  if (patch.addRoute !== undefined && (!addedRoute || isLocalHost(SiteScope.base(addedRoute)) ||
+      !SiteScope.base(addedRoute).includes("."))) throw new Error(t("invalidRouteDomain"));
+  if (addedRoute && isCovered(SiteScope.base(addedRoute), ignoredDomains)) throw new Error(t("ignoredRouteDomain"));
+  const learnedDomains = normalizeRoutes([
+    ...(patch.learnedDomains === undefined ? current.learnedDomains : normalizeRoutes(patch.learnedDomains)),
+    ...(addedRoute ? [addedRoute] : [])
+  ])
+    .filter((domain) => !isCovered(SiteScope.base(domain), ignoredDomains));
   // Only the explicitly listed fields are settable from a patch. Every other stored value
   // is carried over from the current settings or fixed, so a caller cannot write
   // a key it does not own -- the debug log above all, which belongs to the
@@ -996,6 +1036,7 @@ async function saveSettingsUnlocked(patch, { preserveProxyError = false, manualD
       ? current.debugEnabled
       : Boolean(patch.debugEnabled),
     learnedDomains,
+    autoSiteScope: typeof patch.autoSiteScope === "boolean" ? patch.autoSiteScope : current.autoSiteScope,
     ignoredDomains,
     proxyMode,
     proxyType,
@@ -1318,7 +1359,8 @@ async function maybeRecheckAutomaticDirectRoute(details, afterRouteFailure = fal
     const installed = await queueSettingsMutation(async () => {
       const settings = await getSettings();
       if (revision !== userSettingsRevision || !settings.enabled || !hasConfiguredProxy(settings) ||
-          !isLearned(host, settings.learnedDomains) || !sameOrigin(await autoRouteOrigin(host))) return false;
+          !settings.learnedDomains.includes(host) || hasSiteScope(host, settings.learnedDomains) ||
+          !sameOrigin(await autoRouteOrigin(host))) return false;
       check = { expiresAt: Date.now() + AUTO_DIRECT_RECHECK_LEASE_MS, revision };
       automaticDirectChecks.set(host, check);
       return (await applyProxy({ preserveProxyError: afterRouteFailure })).ok;
@@ -1339,7 +1381,7 @@ async function maybeRecheckAutomaticDirectRoute(details, afterRouteFailure = fal
       const currentOrigin = await autoRouteOrigin(host);
       if (revision !== userSettingsRevision || !settings.enabled || Date.now() >= check.expiresAt ||
           hasFamilyRequestIssues(family, afterRouteFailure) || !sameOrigin(currentOrigin) ||
-          !isLearned(host, settings.learnedDomains)) return false;
+          !settings.learnedDomains.includes(host) || hasSiteScope(host, settings.learnedDomains)) return false;
       automaticDirectChecks.delete(host);
       await saveSettingsUnlocked(
         { learnedDomains: settings.learnedDomains.filter(domain => domain !== host) },
@@ -1504,7 +1546,7 @@ function scheduleGatewayRetry(details, host) {
     try {
       const [tab, settings] = await Promise.all([chrome.tabs.get(tabId), getSettings()]);
       const activeHost = updateTabMainHost(tabId, firstHttpUrl(tab?.pendingUrl, tab?.url));
-      if (activeHost !== host || !settings.enabled || !isLearned(host, settings.learnedDomains)) {
+      if (activeHost !== host || !settings.enabled || !isRouted(host, settings)) {
         cancelGatewayRetry(tabId, "route-changed", host);
         return;
       }
@@ -1526,6 +1568,7 @@ function scheduleGatewayRetry(details, host) {
 }
 
 async function startAutoDirectRecovery(details, host, settings) {
+  if (hasSiteScope(host, settings.learnedDomains)) return false;
   const origin = await autoRouteOrigin(host);
   if (!origin) return false;
   // Concurrent failures from the navigation that just taught this route are
@@ -1602,7 +1645,7 @@ async function settleDirectRecoveryFailure(details) {
   const settings = await getSettings();
   recordRequestIssue(details, matchingError(details, RETRYABLE_ERRORS) || details.error || null);
   await saveSettings({
-    learnedDomains: normalizeDomains([...settings.learnedDomains, ...trial.previousDomains])
+    learnedDomains: normalizeRoutes([...settings.learnedDomains, ...trial.previousDomains])
   });
   await chrome.storage.local.set({
     lastIssueType: "route_failed",
@@ -1627,7 +1670,7 @@ async function recoverTransientGatewayFailure(details) {
   if (!error || !host) return false;
 
   const settings = await getSettings();
-  if (!settings.enabled || !isLearned(host, settings.learnedDomains)) return false;
+  if (!settings.enabled || !isRouted(host, settings)) return false;
   if (await recoverFailedAutomaticRoute(details, host, true)) return true;
   // A proxy socket failure is evidence about the proxy, not the destination.
   // Arbitrary proxies have no generic health URL; unknown must stay unknown.
@@ -1908,7 +1951,8 @@ function scheduleInitiatorIframeRetry(details, learnedDomains) {
   } catch {
     return;
   }
-  if (!initiatorHost || !isLearned(initiatorHost, learnedDomains)) return;
+  if (!initiatorHost || !isLearned(initiatorHost, learnedDomains) ||
+      isCovered(initiatorHost, routingSnapshot.ignoredDomains)) return;
 
   const key = `${details.tabId}:${initiatorHost}`;
   const existing = iframeRetryTimers.get(key);
@@ -2117,9 +2161,10 @@ async function readAutoRouteOrigins() {
   return origins && typeof origins === "object" && !Array.isArray(origins) ? origins : {};
 }
 
-async function markAutoRouteOrigin(host, requestType, now = Date.now()) {
+async function markAutoRouteOrigin(host, requestType, now = Date.now(), siteRule = null) {
   const origins = await readAutoRouteOrigins();
   origins[routeFamily(host)] = { requestType, learnedAt: now };
+  if (siteRule) origins[siteRule] = { requestType, learnedAt: now };
   await chrome.storage.local.set({ [AUTO_ROUTE_ORIGINS_KEY]: origins });
 }
 
@@ -2273,16 +2318,19 @@ function commitLearnedRoute(host, details, error) {
     if (!latest.enabled || browserOffline() || isLocalHost(host) || isCovered(host, latest.ignoredDomains)) {
       return { added: false, skipped: true, learnedDomains: latest.learnedDomains };
     }
-    if (isLearned(host, latest.learnedDomains)) {
+    if (isRouted(host, latest)) {
       return { added: false, skipped: false, learnedDomains: latest.learnedDomains };
     }
 
-    const learnedDomains = normalizeDomains([
+    const site = latest.autoSiteScope && details.type === "main_frame" ? SiteScope.root(host) : null;
+    const siteRule = site && !isCovered(site, latest.ignoredDomains) ? "*." + site : null;
+    const learnedDomains = normalizeRoutes([
       ...latest.learnedDomains,
-      ...mainHostAliases(host, details.type)
+      ...mainHostAliases(host, details.type),
+      ...(siteRule ? [siteRule] : [])
     ]);
     const now = Date.now();
-    await markAutoRouteOrigin(host, details.type, now);
+    await markAutoRouteOrigin(host, details.type, now, siteRule);
     await chrome.storage.local.set({
       learnedDomains,
       lastDetectedDomain: host,
@@ -2312,7 +2360,7 @@ async function reportGenericMainFrameFailure(details, settings) {
   if (matchingError(details, RETRYABLE_ERRORS) !== "ERR_FAILED") return false;
   const host = getRequestHost(details);
   if (!host || isLocalHost(host) || isCovered(host, settings.ignoredDomains)) return false;
-  if (isLearned(host, settings.learnedDomains)) return false;
+  if (isRouted(host, settings)) return false;
   await chrome.storage.local.set({
     lastIssueType: "generic_failure",
     lastIssueDomain: host,
@@ -2340,7 +2388,7 @@ async function learnAndRetry(details) {
     : null;
   const mainHost = tabMainHosts.get(details.tabId) || null;
   const hasLearnedContext = [initiatorHost, mainHost]
-    .some((contextHost) => contextHost && isLearned(contextHost, settings.learnedDomains));
+    .some((contextHost) => contextHost && isRouted(contextHost, settings));
   const isTimeoutError = ["ERR_CONNECTION_TIMED_OUT", "ERR_TIMED_OUT"].includes(error);
   const isResetError = ["ERR_CONNECTION_RESET", "ERR_CONNECTION_CLOSED"].includes(error);
 
@@ -2385,7 +2433,7 @@ async function learnAndRetry(details) {
     if ((!initiatorHost || initiatorHost !== host) && !routedDependencyFailure) return;
   }
 
-  if (isLearned(host, settings.learnedDomains)) {
+  if (isRouted(host, settings)) {
     if (supersededRequestFailure(details)) return;
     if (details.startedRouted === false && details.type !== "main_frame") {
       await appendDebug("pre-route-error-ignored", { tabId: details.tabId, host, requestType: details.type, error });
@@ -2705,7 +2753,7 @@ async function clearIssueAfterSuccess(details) {
   if (details.tabId < 0 || details.type !== "main_frame") return;
   const host = getRequestHost(details);
   let settings = await getSettings();
-  if (host && isLearned(host, settings.learnedDomains) && settings.lastProxyError) {
+  if (host && isRouted(host, settings) && settings.lastProxyError) {
     await chrome.storage.local.set({ lastProxyError: null });
     settings = { ...settings, lastProxyError: null };
   }
@@ -2757,7 +2805,8 @@ async function initialize() {
   if (existing.schemaVersion !== DEFAULT_SETTINGS.schemaVersion) {
     await chrome.storage.local.set({
       schemaVersion: DEFAULT_SETTINGS.schemaVersion,
-      learnedDomains: normalizeDomains(existing.learnedDomains),
+      learnedDomains: normalizeRoutes(existing.learnedDomains),
+      autoSiteScope: Boolean(existing.autoSiteScope),
       ignoredDomains: normalizeDomains(existing.ignoredDomains),
       enabled: freshInstall ? true : Boolean(existing.enabled),
       debugEnabled: Boolean(existing.debugEnabled),
@@ -2883,7 +2932,7 @@ chrome.webRequest.onErrorOccurred.addListener(
           detectionCandidates.delete(`main:${host}`);
           cancelGatewayRetry(details.tabId, "browser-offline");
           cancelTabReload(details.tabId, "browser-offline");
-          if (host && routingSnapshot.enabled && isLearned(host, routingSnapshot.learnedDomains)) {
+          if (host && routingSnapshot.enabled && isRouted(host, routingSnapshot)) {
             await recoverFailedAutomaticRoute(details, host, true);
           }
         }
@@ -2915,7 +2964,7 @@ chrome.webRequest.onCompleted.addListener(
     const observation = requestRouteObservations.get(details.requestId);
     requestRouteObservations.delete(details.requestId);
     if (observation && observation.navigation !== tabNavigationEpochs.get(details.tabId)) return;
-    if (details.tabId >= 0 && successfulRequest(details) && isLearned(getRequestHost(details), routingSnapshot.learnedDomains)) {
+    if (details.tabId >= 0 && successfulRequest(details) && isRouted(getRequestHost(details), routingSnapshot)) {
       if (requestSuccesses.size >= 4096) requestSuccesses.delete(requestSuccesses.keys().next().value);
       requestSuccesses.set(requestScope(details), ++requestSequence);
     }
@@ -2930,7 +2979,7 @@ chrome.webRequest.onCompleted.addListener(
     const completedHost = getRequestHost(details);
     const issueChanged = await settleRequestIssue(details);
     if (!details.fromCache && observation?.routed !== false && completedHost &&
-        isLearned(completedHost, routingSnapshot.learnedDomains)) {
+        isRouted(completedHost, routingSnapshot)) {
       await confirmRoute(completedHost, details.type);
     }
     if (details.type !== "main_frame") {
@@ -2948,7 +2997,7 @@ chrome.webRequest.onCompleted.addListener(
     // The main document can complete before its scheduled route reload while
     // late dependencies are still being discovered. Keep the bounded recovery
     // window alive so a learned dependency can trigger one settled reload.
-    if (completedHost && isLearned(completedHost, routingSnapshot.learnedDomains) && successfulRequest(details)) {
+    if (completedHost && isRouted(completedHost, routingSnapshot) && successfulRequest(details)) {
       if (automaticRecheckCandidates.size >= 256) automaticRecheckCandidates.delete(automaticRecheckCandidates.keys().next().value);
       automaticRecheckCandidates.set(details.tabId, {
         tabId: details.tabId, type: "main_frame", url: sanitizedProbeUrl(details.url),
@@ -2973,25 +3022,28 @@ chrome.webRequest.onBeforeRequest.addListener(
     if (details.type !== "main_frame") {
       const host = getRequestHost(details);
       const mainHost = tabMainHosts.get(details.tabId);
-      if (details.type === "websocket" && routingSnapshot.enabled && isLearned(host, routingSnapshot.learnedDomains)) {
-        const family = routeFamily(host);
-        if (!observedSocketFamilies.has(family)) {
-          observedSocketFamilies.add(family);
+      if (details.type === "websocket" && routingSnapshot.enabled && isRouted(host, routingSnapshot)) {
+        const families = [routeFamily(host), ...routingSnapshot.learnedDomains.filter(rule =>
+          rule.startsWith("*.") && SiteScope.matches(host, rule))];
+        const fresh = families.filter(family => !observedSocketFamilies.has(family));
+        if (fresh.length) {
+          for (const family of fresh) observedSocketFamilies.add(family);
           queueRouteHealth(async () => {
             const origins = await readAutoRouteOrigins();
-            if (!origins[family] || origins[family].usesWebSocket) return;
-            origins[family] = { ...origins[family], usesWebSocket: true };
+            const changed = fresh.filter(family => origins[family] && !origins[family].usesWebSocket);
+            if (!changed.length) return;
+            for (const family of changed) origins[family] = { ...origins[family], usesWebSocket: true };
             await chrome.storage.local.set({ [AUTO_ROUTE_ORIGINS_KEY]: origins });
-            if (origins[family].requestType === "main_frame") {
+            if (changed.some(family => origins[family].requestType === "main_frame")) {
               await queueSettingsMutation(() => applyProxy({ preserveProxyError: true }));
             }
           }).catch(reportAsyncError);
         }
       }
       if (details.requestId && details.tabId >= 0 && routingSnapshot.enabled &&
-          (isLearned(host, routingSnapshot.learnedDomains) || isLearned(mainHost, routingSnapshot.learnedDomains))) {
+          (isRouted(host, routingSnapshot) || isRouted(mainHost, routingSnapshot))) {
         if (requestRouteObservations.size >= 4096) requestRouteObservations.delete(requestRouteObservations.keys().next().value);
-        requestRouteObservations.set(details.requestId, { host, tabId: details.tabId, navigation: tabNavigationEpochs.get(details.tabId), routed: isLearned(host, routingSnapshot.learnedDomains) });
+        requestRouteObservations.set(details.requestId, { host, tabId: details.tabId, navigation: tabNavigationEpochs.get(details.tabId), routed: isRouted(host, routingSnapshot) });
       }
       return;
     }
@@ -3085,7 +3137,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       {
         const patch = message.patch || {};
         userSettingsRevision += 1;
-        const manualDomains = normalizeDomains(patch.manualRouteDomains || []);
+        const manualDomains = normalizeRoutes([
+          ...(Array.isArray(patch.manualRouteDomains) ? patch.manualRouteDomains : []),
+          ...(patch.addRoute === undefined ? [] : [patch.addRoute])
+        ]);
         const state = manualDomains.length
           ? await queueRouteHealth(() => queueSettingsMutation(() => saveSettingsUnlocked(patch, { manualDomains })))
           : await saveSettings(patch);
