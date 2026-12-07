@@ -1,4 +1,14 @@
 {
+  "routeTools": { "message": "Add site or domain" },
+  "routeDomain": { "message": "Domain or URL" },
+  "routeSubdomains": { "message": "Include the root domain and all subdomains" },
+  "routeScopePreview": { "message": "Route $1 and all its subdomains." },
+  "addRoute": { "message": "Add route" },
+  "removeSiteScope": { "message": "Remove site scope for $1" },
+  "autoSiteScope": { "message": "Include subdomains when automatically learning a new site" },
+  "autoSiteScopeHint": { "message": "Applies to newly learned pages. Add services on different domains separately." },
+  "invalidRouteDomain": { "message": "Enter a valid site domain or URL. Whole-site routes require a registrable domain." },
+  "ignoredRouteDomain": { "message": "Remove this domain from the ignored list before adding the route." },
   "accessDisabled": {
     "message": "Automatic access is off"
   },

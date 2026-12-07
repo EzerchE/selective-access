@@ -1,13 +1,13 @@
-# Reviewer test instructions — 4.19.4
+# Reviewer test instructions — 4.19.5
 
-Upload: automatic-access-4.19.4.zip. No product account, subscription, credential or license key is required. A working proxy is needed to test traffic routing; no developer-operated public test proxy is provided.
+Upload: automatic-access-4.19.5.zip. No product account, subscription, credential or license key is required. A working proxy is needed to test traffic routing; no developer-operated public test proxy is provided.
 
 ## Copy-ready reviewer instructions
 
 1. Install in a fresh desktop browser profile. The switch starts ON; setup explains that routing remains inactive until the user chooses a proxy. Closing setup does not install native software or silently choose an endpoint.
 2. To review without native installation, select Custom proxy and an unauthenticated SOCKS5, SOCKS4, HTTP or HTTPS endpoint under your control. Save its server/port. Saved means configuration accepted, not connectivity verified; the first routed request tests it. No helper or administrator permission is needed for this path.
 3. Use authorized test destinations and your controlled proxy's log. On one target select Route now, then reload. Only that exact listed hostname should use the proxy; an unrelated hostname and an unlisted subdomain remain DIRECT. Ignore keeps the target/subdomains direct and prevents relearning. Remove only deletes the current route.
-4. To exercise learning, make an authorized target fail directly with a supported DNS/connection error while keeping it reachable through the proxy. Observe bounded detection/retry. Main-page learning can add a conventional www alias, never a wildcard route. Generic cancellations or content-blocker errors alone must not learn unrelated sites. Restore the test environment afterward.
+4. To exercise learning, make an authorized target fail directly with a supported DNS/connection error while keeping it reachable through the proxy. Observe bounded detection/retry. Main-page learning can add a conventional www alias. Whole-site learning requires the separate opt-in setting. Generic cancellations or content-blocker errors alone must not learn unrelated sites. Restore the test environment afterward.
 5. Watch toolbar/popup status. A completed tab clears an old slow warning. A pending routed resource identifies its hostname in that tab. Main-document success must not hide a failed resource/socket handshake; recovery matches hostname and request type. Another tab's success must not clear this warning. Navigation clears obsolete context.
 6. Switch OFF and verify this extension's proxy setting is cleared. With no proxy configured, setup remains required. A competing extension's proxy control is reported rather than successful application.
 7. Global status measurements occur only after clicking Check global status. A resource diagnostic checks the hostname shown in its card. Do not submit private service names. Enable debug, reproduce an authorized failure, inspect/clear its bounded local metadata. Paths, queries, cookies, credentials and payloads must not appear.
@@ -19,6 +19,10 @@ Upload: automatic-access-4.19.4.zip. No product account, subscription, credentia
 ## Resource-block diagnostic
 
 In a controlled page that finishes loading, block a first-party script and trigger another request for the same path with a different query string. There should be no filter notice. Block a second distinct resource from the same site within ten seconds. The affected tab’s popup should show a resource-block notice with no reload action. The toolbar badge and proxy route list should be unaffected. Navigate again to clear the notice.
+
+## Site scope
+
+Add a controlled HTTPS domain or URL using Add site or domain. Compare an exact route with a route covering the registered domain and its subdomains. Verify a separate registered domain and ignored hosts still use direct access. Then enable the optional automatic site scope and trigger a supported connection failure on a different, previously unlisted test site. The setting should add the registered site scope only when learning succeeds.
 
 ## Proxy outage and update controls
 

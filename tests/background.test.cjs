@@ -380,6 +380,7 @@ const fetch = async (url, options = {}) => {
 };
 
 const source = fs.readFileSync(path.join(__dirname, "..", "background.js"), "utf8");
+const loadRuntime = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 
 // Evaluating the worker into a fresh context, against the same chrome stub, is
 // exactly what a service worker restart does: module memory is gone, storage is
@@ -396,9 +397,13 @@ function startWorker() {
     AbortController, clearTimeout,
     navigator: workerNavigator,
     Date: ScaledDate,
-    setTimeout: scaledSetTimeout
+    setTimeout: scaledSetTimeout,
+    importScripts(...files) {
+      for (const file of files) vm.runInContext(loadRuntime(file), workerGlobal);
+    }
   };
-  vm.runInNewContext(source, workerGlobal);
+  vm.createContext(workerGlobal);
+  vm.runInContext(source, workerGlobal);
 }
 
 startWorker();
@@ -440,7 +445,7 @@ async function waitForDebugFlush() {
 (async () => {
   await listeners.installed({ reason: "install" });
   assert.equal(storage.enabled, true);
-  assert.equal(storage.schemaVersion, 11);
+  assert.equal(storage.schemaVersion, 12);
   assert.equal(storage.proxyMode, "unset");
   // Updating an unconfigured installation must not silently opt it into the
   // bundled helper when a later schema migration runs.
@@ -1588,7 +1593,7 @@ async function waitForDebugFlush() {
   // The settings write must cover exactly the persisted fields: no key the
   // caller supplied, and no persisted field silently dropped.
   const expectedPersistedKeys = [
-    "schemaVersion", "enabled", "learnedDomains", "ignoredDomains",
+    "schemaVersion", "enabled", "learnedDomains", "ignoredDomains", "autoSiteScope",
     "proxyMode", "proxyType", "proxyHost", "proxyPort", "lastDetectedDomain", "lastDetectedAt",
     "lastProxyError", "lastIssueType", "lastIssueDomain", "lastIssueError",
     "lastIssueAt", "lastGlobalCheck", "lastNotificationStatus",
@@ -1610,7 +1615,7 @@ async function waitForDebugFlush() {
   assert.equal(injected.ok, true);
   const settingsWrite = storageWrites.find((keys) => keys.includes("learnedDomains"));
   assert.deepEqual([...settingsWrite].sort(), expectedPersistedKeys);
-  assert.equal(storage.schemaVersion, 11);
+  assert.equal(storage.schemaVersion, 12);
   assert.equal(storage.proxyHost, "127.0.0.1");
   assert.equal(Object.hasOwn(storage, "unexpectedField"), false);
   assert.deepEqual([...storage.debugLog], []);
@@ -2782,6 +2787,34 @@ async function waitForDebugFlush() {
   assert.equal(await workerGlobal.maybeRecheckAutomaticDirectRoute(completed("dependency-race.example")),false);
   assert.ok(storage.learnedDomains.includes("dependency-race.example"),"a resource failure during a check vetoes automatic removal");
   directProbeHook=null;
+
+  await send({type:"saveSettings",patch:{ignoredDomains:["skip.manual-scope.example"],addRoute:"*.manual-scope.example"}});
+  let scopedPac = evaluatePac(proxyConfig.pacScript.data);
+  const routeFor = (pac, host) => pac("https://" + host + "/", host);
+  assert.equal(routeFor(scopedPac,"manual-scope.example"),"SOCKS5 proxy.example:1082");
+  assert.equal(routeFor(scopedPac,"deep.api.manual-scope.example"),"SOCKS5 proxy.example:1082");
+  assert.equal(routeFor(scopedPac,"skip.manual-scope.example"),"DIRECT");
+  assert.equal(routeFor(scopedPac,"manual-scope.example.other.example"),"DIRECT");
+  assert.equal((await send({type:"saveSettings",patch:{addRoute:"*."+["co","uk"].join(".")}})).ok,false);
+  const provider = ["amazonaws","com"].join(".");
+  const delegated = "tenant.s3." + provider;
+  await send({type:"saveSettings",patch:{addRoute:"*."+provider}});
+  scopedPac = evaluatePac(proxyConfig.pacScript.data);
+  assert.equal(routeFor(scopedPac,delegated),"DIRECT","nested shared hosting has a different registration boundary");
+  assert.equal(workerGlobal.isLearned(delegated,["*."+provider]),false);
+
+  await send({type:"saveSettings",patch:{autoSiteScope:true}});
+  const scopeTest = {tabId:425,type:"main_frame",url:"https://login.auto-scope.example/"};
+  await listeners.requestError({...scopeTest,error:"net::ERR_NAME_NOT_RESOLVED"});
+  assert.ok(storage.learnedDomains.includes("*.auto-scope.example"),"opt-in creates the site rule only after eligible automatic learning");
+  scopedPac = evaluatePac(proxyConfig.pacScript.data);
+  assert.equal(routeFor(scopedPac,"api.auto-scope.example"),"SOCKS5 proxy.example:1082; DIRECT");
+  assert.equal(scopedPac("wss://api.auto-scope.example/","api.auto-scope.example"),"SOCKS5 proxy.example:1082");
+  await send({type:"saveSettings",patch:{addRoute:"api.auto-scope.example"}});
+  scopedPac = evaluatePac(proxyConfig.pacScript.data);
+  assert.equal(routeFor(scopedPac,"api.auto-scope.example"),"SOCKS5 proxy.example:1082","manual host keeps priority over an automatic site rule");
+  startWorker(); await send({type:"getState"});
+  assert.equal(routeFor(evaluatePac(proxyConfig.pacScript.data),"auth.auto-scope.example"),"SOCKS5 proxy.example:1082; DIRECT");
 
   process.stdout.write("background tests passed\n");
 })().catch((error) => {

@@ -6,11 +6,11 @@ Otomatik Erişim, Edge ve Chrome için bir tarayıcı eklentisidir. Çalışan b
 
 [Chrome’a ekle](https://chromewebstore.google.com/detail/automatic-access/odfkihlhaeapopopacolhihdjdjbddeh?hl=tr) · [Edge’e ekle](https://microsoftedge.microsoft.com/addons/detail/inlkjdjejdkmegncbjbfdgibghpbkhpf) · [Elle kurulum](#elle-kurulum)
 
-Güncel sürüm: **4.19.4** (ön sürüm). Windows LAN yardımcısı seçilen Özel ağ ve alt ağ içindeki IPv4 değişimlerini izler. [Sürüm notları](RELEASE_NOTES.md).
+Güncel sürüm: **4.19.5**. Tam alan adı veya alt alanları içeren site kapsamı ekleyebilirsiniz. [Sürüm notları](RELEASE_NOTES.md).
 
 LAN paylaşımı açık bırakıldığında aynı Özel ağ ve alt ağ geri gelince otomatik devam eder. Bu ağda IPv4 değişirse geçit yeni adreste dinlemeye başlar. İstemcide kullanılacak adresi yardımcının Durum ekranından öğrenebilirsiniz. Güncellemeden sonra paylaşımı bir kez AÇ seçeneğiyle etkinleştirin.
 
-Mağaza hazırlığı: [iki dilde ilan](STORE_LISTING.md), [başvuru alanları ve veri beyanları](STORE_SUBMISSION.md), [incelemeci talimatları](STORE_REVIEWER_GUIDE.md) ve [doğrulama/hesap adımları](STORE_READINESS.md). Yüklenecek eklenti automatic-access-4.19.4.zip dosyasıdır; yardımcı ve mağaza materyali ZIP'leri ayrıdır. Belgelerin hazırlanması mağazaya başvuru veya onay anlamına gelmez.
+Mağaza hazırlığı: [iki dilde ilan](STORE_LISTING.md), [başvuru alanları ve veri beyanları](STORE_SUBMISSION.md), [incelemeci talimatları](STORE_REVIEWER_GUIDE.md) ve [doğrulama/hesap adımları](STORE_READINESS.md). Yüklenecek eklenti automatic-access-4.19.5.zip dosyasıdır; yardımcı ve mağaza materyali ZIP'leri ayrıdır. Belgelerin hazırlanması mağazaya başvuru veya onay anlamına gelmez.
 
 <img src="assets/store/screenshot-routing.png" alt="Otomatik Erişim temel arayüzü: seçici yönlendirme ve proxy kurulumu" width="620">
 
@@ -22,7 +22,7 @@ Araç çubuğundaki soru işareti, anahtarın kapalı olduğunu değil bir bağl
 
 Erişim hataları çoğu zaman yerel veya ağa özgüdür; buna karşılık yaygın çözümler bütün bağlantıları VPN'e yönlendirmek, cihazın DNS yapılandırmasını değiştirmek ya da tek bir DPI uyumluluk profilini geniş kapsamda uygulamaktır. Bu yaklaşımlar, çözümden etkilenmesi gerekmeyen trafiği de kapsayarak ilgisiz gecikme, gizlilik veya uyumluluk sorunları oluşturabilir.
 
-Otomatik Erişim daha dar bir yol izler: Edge ve Chrome’daki desteklenen bağlantı hatalarını gözlemler, tam sayfa adresini göndermeden origin'i doğrular ve yalnız etkilenen hedefin rotasını değiştirir. Ana sayfa öğrenildiğinde geleneksel `www` eş adı da listelenir. Diğer alt alanlar için ayrıca hata kanıtı veya elle seçim gerekir; joker kapsam oluşturulmaz. Çalışan diğer bağlantılar normal yolunda kalır.
+Otomatik Erişim, desteklenen bağlantı hatalarını gözlemler ve gerektiğinde yalnız etkilenen hedefin rotasını değiştirir. Varsayılan olarak tam alan adları kullanılır ve öğrenilen ana sayfaya geleneksel `www` eş adı eklenebilir. **Site veya alan adı ekle** bölümünde **Kök alan adını ve tüm alt alan adlarını dahil et** seçeneğiyle kapsamı genişletebilirsiniz. Yeni siteler öğrenilirken bu kapsamı kullanmak için otomatik alt alan adı seçeneğini açın. Ortak alan adı son ekleri tek rota olarak kullanılamaz. Yoksayılan hedefler doğrudan kalır. Ayrı kök alan adlarındaki hizmetleri tek tek ekleyin.
 
 ## Nasıl çalışır?
 

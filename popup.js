@@ -5,6 +5,12 @@ const elements = {
   statusText: document.querySelector("#statusText"),
   currentDomain: document.querySelector("#currentDomain"),
   siteAction: document.querySelector("#siteAction"),
+  routeForm: document.querySelector("#routeForm"),
+  routeInput: document.querySelector("#routeInput"),
+  routeSubdomains: document.querySelector("#routeSubdomains"),
+  routeScopeHint: document.querySelector("#routeScopeHint"),
+  addRoute: document.querySelector("#addRoute"),
+  autoSiteScope: document.querySelector("#autoSiteScope"),
   tabRouted: document.querySelector("#tabRouted"),
   tabIgnored: document.querySelector("#tabIgnored"),
   domainList: document.querySelector("#domainList"),
@@ -47,7 +53,7 @@ const elements = {
   clearDebugLog: document.querySelector("#clearDebugLog")
 };
 
-const EXPECTED_SCHEMA_VERSION = 11;
+const EXPECTED_SCHEMA_VERSION = 12;
 
 let currentHost = null;
 let currentTabId = null;
@@ -67,7 +73,7 @@ function normalizeDomain(value) {
   try {
     const withScheme = candidate.includes("://") ? candidate : `https://${candidate}`;
     const hostname = new URL(withScheme).hostname.replace(/^\.+|\.+$/g, "");
-    if (!hostname || hostname === "localhost" || hostname.includes(" ")) return null;
+    if (!hostname || hostname === "localhost" || hostname.includes(" ") || hostname.includes("*")) return null;
     return hostname;
   } catch {
     return null;
@@ -79,7 +85,7 @@ function isCovered(host, domains) {
 }
 
 function isLearned(host, domains) {
-  return domains.includes(host);
+  return domains.some(rule => SiteScope.matches(host, rule));
 }
 
 function withoutCover(domains, host) {
@@ -132,7 +138,7 @@ function renderDomainList() {
       iconButton("⊘", t("ignoreDomain", domain), "icon-btn", () => {
         save({
           learnedDomains: learnedDomains.filter((value) => value !== domain),
-          ignoredDomains: [...ignoredDomains, domain]
+          ignoredDomains: [...ignoredDomains, SiteScope.base(domain)]
         });
       }),
       iconButton("×", t("removeDomain", domain), "icon-btn danger", () => {
@@ -215,12 +221,16 @@ function render(state) {
   currentState = state;
   learnedDomains = Array.isArray(state.learnedDomains) ? [...state.learnedDomains] : [];
   ignoredDomains = Array.isArray(state.ignoredDomains) ? [...state.ignoredDomains] : [];
+  elements.autoSiteScope.checked = Boolean(state.autoSiteScope);
   const versionMismatch = state.schemaVersion !== EXPECTED_SCHEMA_VERSION;
   protocolReady = !versionMismatch;
   elements.enabled.checked = state.enabled;
   elements.enabled.disabled = versionMismatch;
   const proxyConfigured = state.proxyMode !== "unset";
   elements.siteAction.disabled = versionMismatch || !proxyConfigured || !currentHost;
+  elements.addRoute.disabled = versionMismatch || !proxyConfigured;
+  elements.autoSiteScope.disabled = versionMismatch;
+  updateRouteScopeHint();
   elements.retry.disabled = versionMismatch;
   renderDomainList();
   renderIgnoredList();
@@ -241,8 +251,8 @@ function render(state) {
 
   const hasControlError = ["not_controllable", "controlled_by_other_extensions"]
     .includes(state.levelOfControl);
-  const learned = Boolean(currentHost && isLearned(currentHost, learnedDomains));
   const ignored = Boolean(currentHost && isCovered(currentHost, ignoredDomains));
+  const learned = Boolean(currentHost && !ignored && isLearned(currentHost, learnedDomains));
   const hasGatewayError = Boolean(state.lastProxyError && learned);
 
   const tab = describeTab(state, {
@@ -398,8 +408,11 @@ function updateSiteAction() {
   }
   const learned = isLearned(currentHost, learnedDomains);
   const ignored = isCovered(currentHost, ignoredDomains);
-  elements.siteAction.textContent = ignored ? t("stopIgnoring") : learned ? t("removeFromList") : t("routeNow");
-  elements.siteAction.dataset.mode = ignored ? "unignore" : learned ? "remove" : "add";
+  const scopeRule = learnedDomains.find(rule => rule.startsWith("*.") && SiteScope.matches(currentHost, rule));
+  elements.siteAction.textContent = ignored ? t("stopIgnoring") :
+    scopeRule ? t("removeSiteScope", SiteScope.base(scopeRule)) : learned ? t("removeFromList") : t("routeNow");
+  elements.siteAction.dataset.mode = ignored ? "unignore" : scopeRule ? "removeScope" : learned ? "remove" : "add";
+  elements.siteAction.dataset.scopeRule = scopeRule || "";
 }
 
 async function sendMessage(message) {
@@ -434,6 +447,7 @@ async function loadCurrentTab() {
   // The host ellipsises, and the list rows already carry the full value in a
   // title, so a long host should not be the one place it is unreadable.
   elements.currentDomain.title = currentHost || "";
+  if (currentHost && !elements.routeInput.value) elements.routeInput.value = currentHost;
   elements.siteAction.disabled = !currentHost;
 }
 
@@ -442,6 +456,8 @@ function setBusy(busy) {
   elements.siteAction.disabled = busy || !protocolReady || currentState?.proxyMode === "unset" || !currentHost;
   elements.retry.disabled = busy || !protocolReady;
   elements.enabled.disabled = busy || !protocolReady;
+  elements.autoSiteScope.disabled = busy || !protocolReady;
+  elements.addRoute.disabled = busy || !protocolReady || currentState?.proxyMode === "unset";
 }
 
 async function save(patch = {}) {
@@ -453,21 +469,14 @@ async function save(patch = {}) {
   showNotice("");
 
   try {
-    const nextDomains = patch.learnedDomains === undefined
-      ? learnedDomains
-      : [...new Set(patch.learnedDomains.map(normalizeDomain).filter(Boolean))]
-        .sort((a, b) => a.localeCompare(b));
-    const nextIgnoredDomains = patch.ignoredDomains === undefined
-      ? ignoredDomains
-      : [...new Set(patch.ignoredDomains.map(normalizeDomain).filter(Boolean))]
-        .sort((a, b) => a.localeCompare(b));
+    const changes = { ...patch };
+    if (changes.learnedDomains) changes.learnedDomains = [...new Set(changes.learnedDomains
+      .map(rule => SiteScope.normalize(rule, normalizeDomain)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    if (changes.ignoredDomains) changes.ignoredDomains = [...new Set(changes.ignoredDomains
+      .map(normalizeDomain).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const response = await sendMessage({
       type: "saveSettings",
-      patch: {
-        ...patch,
-        learnedDomains: nextDomains,
-        ignoredDomains: nextIgnoredDomains
-      }
+      patch: changes
     });
     const stateResponse = await sendMessage({ type: "getState" });
     render(stateResponse.state);
@@ -588,6 +597,7 @@ elements.openUpdateManager.addEventListener("click", async () => {
 const LIVE_KEYS = [
   "enabled",
   "learnedDomains",
+  "autoSiteScope",
   "ignoredDomains",
   "lastDetectedDomain",
   "lastProxyError",
@@ -616,6 +626,30 @@ chrome.storage?.onChanged?.addListener((changes, areaName) => {
 elements.tabRouted.addEventListener("click", () => setActiveList("routed"));
 elements.tabIgnored.addEventListener("click", () => setActiveList("ignored"));
 
+function selectedRoute() {
+  const host = normalizeDomain(elements.routeInput.value || currentHost);
+  if (!elements.routeSubdomains.checked) return host;
+  const root = SiteScope.root(host);
+  return root ? "*." + root : null;
+}
+
+function updateRouteScopeHint() {
+  const route = selectedRoute();
+  elements.routeScopeHint.textContent = elements.routeSubdomains.checked && route
+    ? t("routeScopePreview", SiteScope.base(route)) : "";
+}
+
+elements.routeInput.addEventListener("input", updateRouteScopeHint);
+elements.routeSubdomains.addEventListener("change", updateRouteScopeHint);
+elements.autoSiteScope.addEventListener("change", () => save({ autoSiteScope: elements.autoSiteScope.checked }));
+elements.routeForm.addEventListener("submit", event => {
+  event.preventDefault();
+  if (saving || elements.addRoute.disabled) return;
+  const route = selectedRoute();
+  if (!route) return showNotice(t("invalidRouteDomain"), true);
+  return save({ addRoute: route });
+});
+
 elements.siteAction.addEventListener("click", () => {
   if (!currentHost) return;
 
@@ -624,8 +658,10 @@ elements.siteAction.addEventListener("click", () => {
     return;
   }
 
-  const nextDomains = elements.siteAction.dataset.mode === "remove"
-    ? learnedDomains.filter((domain) => domain !== currentHost)
+  const removed = elements.siteAction.dataset.mode === "removeScope" ? elements.siteAction.dataset.scopeRule :
+    elements.siteAction.dataset.mode === "remove" ? currentHost : null;
+  const nextDomains = removed
+    ? learnedDomains.filter(domain => domain !== removed)
     : [...learnedDomains, currentHost];
 
   save({

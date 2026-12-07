@@ -1,3 +1,15 @@
+# Automatic Access 4.19.5 — Site and subdomain routing
+
+- Add a hostname or URL manually and choose whether to include its registered domain and subdomains.
+- Optionally include subdomains when learning a new site. Shared registration boundaries and ignored hosts are excluded.
+- Extension permissions are unchanged. A Windows helper update is not required for this browser feature.
+
+### Türkçe
+
+- Alan adını veya adresi elle ekleyin. İsterseniz kök alan adını ve alt alan adlarını dahil edin.
+- Yeni siteler otomatik öğrenilirken alt alan adı kapsamı isteğe bağlıdır. Ortak kayıt sınırları ve yoksayılan hedefler korunur.
+- Eklenti izinleri aynı kaldı. Bu özellik için Windows yardımcısını güncellemek gerekmez.
+
 # Automatic Access 4.19.4 — Windows LAN helper preview
 
 - The LAN relay follows a new IPv4 address on the selected adapter when Windows still recognizes the same Private network and subnet. It closes the old listener and connections before reopening.

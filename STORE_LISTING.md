@@ -1,4 +1,4 @@
-# Browser store listings — 4.19.4
+# Browser store listings — 4.19.5
 
 Copy each locale into its corresponding listing. Names and short descriptions match the packaged locale catalogues. Preparation is not store approval.
 
@@ -16,15 +16,18 @@ Detects connection errors and routes affected destinations through a proxy you c
 
 Automatic Access is a selective proxy extension for Edge and Chrome with support for your own SOCKS5 or HTTP(S) proxy. Choose a working proxy once during setup, then browse as usual. Automatic Access detects supported connection errors, runs a short connection check when needed, and automatically learns the affected hostname when the failure qualifies. It then retries a failed main page through your chosen proxy. Other sites keep their direct connection.
 
-Manually adding a site is optional. Use Route now if you want to route an open site yourself. You can remove a route or ignore a hostname to prevent automatic relearning. Rules match exact hostnames. Learning a main page may also add its conventional www alias.
+Manually adding a site is optional. Use Route now for the open hostname, or Add site or domain to enter a hostname or URL and include the root domain and its subdomains. Exact hostnames are the default. You can opt in to the wider scope for newly learned pages. Separately registered domains must be added individually. Ignored hosts stay on their direct connection.
 
 After a routed HTTPS page finishes loading, older automatic document routes can receive two short, credential-free direct root checks, at most once per 15 minutes. Two successful responses can return only the checked hostname to direct access. A temporary exact-host direct path lasts at most three seconds. Manual, socket-specific and observed mixed-socket routes stay protected; failed checks or concurrent resource errors keep the route. Unlisted hosts retain their normal path. These direct-access rechecks run without refreshing the page or sending it to an external status service.
 
 A WORKING PROXY IS REQUIRED
-Choose your own compatible SOCKS5, SOCKS4, HTTP or HTTPS proxy without username/password authentication, or install the optional Windows gateway from the project repository. No developer-operated remote proxy service is provided. Saving a custom endpoint confirms configuration, not connectivity; its first routed connection tests the endpoint.
+On Windows, we recommend the project's open-source, ByeDPI-based local gateway. You can also use your own compatible SOCKS5, SOCKS4, HTTP or HTTPS proxy without username/password authentication. Saving a custom endpoint stores the settings. The first routed request tests the connection.
 
-OPTIONAL WINDOWS HELPER
-The helper requires administrator permission to install/remove Windows services; the extension itself does not. Services start automatically after installation. Optional trusted private-LAN sharing lets another computer use the host's SOCKS5 endpoint without installing a local helper. Sharing starts OFF after helper installation/update, and the host must remain running. Use the sharing menu to stop LAN sharing or the included uninstaller to remove the helper. Removing the extension alone does not remove Windows services.
+RECOMMENDED WINDOWS SETUP
+Download the ZIP named selective-access-helper from the latest stable GitHub release:
+https://github.com/EzerchE/selective-access/releases/latest#assets
+
+Extract it, run helper/install.cmd as administrator, then select Bundled local gateway in the extension and save. The project adds a local SOCKS5 gateway, encrypted DNS for routed requests with system DNS fallback, and Windows services that start automatically. Optional sharing lets another computer on the same trusted Private network use the gateway. Sharing is off after installation or update. To remove the Windows helper, run helper/uninstall.cmd as administrator.
 
 VISIBLE, LIMITED RECOVERY
 The toolbar and popup explain setup, waiting, routing and unresolved connections. A main document loading does not hide a failed routed resource. Retries and notifications are bounded. Temporary failure is not proof that a site is restricted.
@@ -50,15 +53,18 @@ Bağlantı hatalarını algılar ve etkilenen hedefleri seçtiğiniz proxy üzer
 
 Otomatik Erişim, Edge ve Chrome için seçici proxy eklentisidir. Kendi SOCKS5 veya HTTP(S) proxy’nizi kullanabilirsiniz. Kurulumda çalışan bir proxy’yi bir kez seçin ve normal şekilde gezinmeye devam edin. Otomatik Erişim, desteklenen bağlantı hatalarını algılar ve gerektiğinde kısa bir bağlantı kontrolü yapar. Hata yeniden deneme koşullarını karşılıyorsa ilgili alan adını kendiliğinden öğrenir ve açılamayan ana sayfayı seçtiğiniz proxy üzerinden yeniden dener. Diğer siteler doğrudan bağlantıda kalır.
 
-Elle site eklemek isteğe bağlıdır. Açık siteyi kendiniz yönlendirmek isterseniz Şimdi geçide al düğmesini kullanın. Bir rotayı kaldırabilir veya alan adının yeniden öğrenilmesini önlemek için onu yoksayabilirsiniz. Kurallar tam alan adlarıyla eşleşir. Ana sayfa öğrenilirken geleneksel www eş adı da eklenebilir.
+Elle site eklemek isteğe bağlıdır. Açık alan adı için Şimdi geçide al düğmesini kullanın. Bir adres yazmak ve kök alan adıyla alt alanlarını birlikte eklemek için Site veya alan adı ekle bölümünü açın. Varsayılan kapsam tam alan adıdır. Yeni otomatik öğrenilen siteler için alt alan adı kapsamını ayrıca açabilirsiniz. Ayrı kök alan adlarındaki hizmetleri tek tek ekleyin. Yoksayılan hedefler doğrudan bağlanır.
 
 Yönlendirilmiş HTTPS sayfası tamamen yüklendikten sonra, eski otomatik sayfa rotalarında en sık 15 dakikada bir iki kısa, çerez/kimlik bilgisi içermeyen doğrudan kök isteği yapılabilir. İki başarılı yanıt yalnız denenen hedefi doğrudan bağlantıya döndürebilir. Geçici tam alan adı doğrudan yolu en fazla üç saniye sürer. Elle seçilen, WebSocket'e özgü ve WebSocket kullanılan karma rotalar korunur; başarısız kontrol veya eş zamanlı kaynak hatası rotayı silmez. Listelenmemiş hedefler normal yolunda kalır. Bu doğrudan erişim kontrolleri sayfayı yenilemeden ve dış durum servisine alan adı göndermeden yapılır.
 
 ÇALIŞAN BİR PROXY GEREKİR
-Kullanıcı adı/parola gerektirmeyen uyumlu SOCKS5, SOCKS4, HTTP veya HTTPS proxy'nizi seçin ya da proje deposundaki isteğe bağlı Windows geçidini kurun. Geliştiricinin işlettiği uzak proxy hizmeti sunulmaz. Özel uç noktayı kaydetmek ayarları doğrular; bağlantının çalışması ilk yönlendirilen istekte anlaşılır.
+Windows’ta projenin açık kaynaklı, ByeDPI tabanlı yerel geçidini öneriyoruz. Kullanıcı adı veya parola gerektirmeyen uyumlu SOCKS5, SOCKS4, HTTP ya da HTTPS proxy’nizi de kullanabilirsiniz. Özel proxy kaydedildiğinde ayarlar saklanır. Bağlantı ilk yönlendirilen istekte sınanır.
 
-İSTEĞE BAĞLI WINDOWS YARDIMCISI
-Windows hizmetlerini kurmak/kaldırmak yönetici izni gerektirir; eklentinin kendisi bunu gerektirmez. Kurulan hizmetler otomatik başlar. Güvenilir Özel yerel ağda paylaşım ayrıca açılabilir; başka bir bilgisayar yerel yardımcı kurmadan sunucunun SOCKS5 geçidini kullanabilir. Yardımcı kurulumu/güncellemesi paylaşımı KAPALI başlatır; sunucu açık kalmalıdır. Paylaşımı kapatmak için paylaşım menüsünü, yardımcıyı kaldırmak için paketle gelen kaldırıcıyı kullanın. Eklentiyi kaldırmak Windows hizmetlerini kaldırmaz.
+WINDOWS İÇİN ÖNERİLEN KURULUM
+GitHub’daki en son kararlı sürümden selective-access-helper adlı ZIP paketini indirin:
+https://github.com/EzerchE/selective-access/releases/latest#assets
+
+Paketi çıkarıp helper/install.cmd dosyasını yönetici olarak çalıştırın. Eklentide Paketle gelen yerel geçit seçeneğini seçip kaydedin. Proje, ByeDPI üzerine yerel SOCKS5 geçidi, yönlendirilen istekler için şifreli DNS ve gerektiğinde sistem DNS’ine dönüş, ayrıca otomatik başlayan Windows hizmetleri ekler. İsteğe bağlı paylaşımla aynı güvenilir Özel ağdaki başka bir bilgisayar da geçidi kullanabilir. Kurulum veya güncelleme sonrası paylaşım kapalıdır. Yardımcıyı kaldırmak için helper/uninstall.cmd dosyasını yönetici olarak çalıştırın.
 
 GÖRÜNÜR VE SINIRLI KURTARMA
 Araç çubuğu ve popup kurulum gereksinimini, beklemeyi, yönlendirmeyi ve devam eden sorunları açıklar. Ana belgenin açılması, başarısız bir alt kaynak bağlantısını gizlemez. Denemeler ve bildirimler sınırlıdır. Geçici hata, sitenin erişime engelli olduğunu kanıtlamaz.
@@ -76,11 +82,11 @@ For the Chrome Web Store, replace the first paragraph of each detailed descripti
 
 ### English opening
 
-Website not opening in Chrome? Automatic Access is a selective proxy extension that detects supported connection errors and retries eligible pages through a proxy you choose. Set up a working SOCKS5 or HTTP(S) proxy once, or install the optional Windows gateway. If a DNS or connection error qualifies, the extension can learn the site and retry it automatically. Other sites keep their direct connection. Results depend on the network and proxy.
+Website not opening in Chrome? Automatic Access detects supported connection errors and automatically retries eligible pages through a proxy you choose. Set up a working proxy once. On Windows, we recommend our open-source, ByeDPI-based local gateway. You can also use your own compatible proxy. Other sites keep their direct connection. Results depend on the network and proxy.
 
 ### Türkçe giriş
 
-Chrome’da bir site açılmıyor veya erişim engeliyle karşılaşıyor musunuz? Otomatik Erişim, desteklenen bağlantı hatalarını algılayan ve uygun durumlarda sayfayı seçtiğiniz proxy üzerinden yeniden deneyen bir tarayıcı eklentisidir. Çalışan bir SOCKS5 veya HTTP(S) proxy’yi bir kez seçin ya da isteğe bağlı Windows geçidini kurun. Uygun bir DNS veya bağlantı hatasında eklenti siteyi kendiliğinden öğrenip yeniden deneyebilir. Diğer siteler doğrudan bağlantıda kalır. Sonuç ağa ve proxy’ye bağlıdır.
+Chrome’da bir site açılmıyor mu? Otomatik Erişim, desteklenen bağlantı hatalarını algılar ve uygun sayfaları seçtiğiniz proxy üzerinden otomatik olarak yeniden dener. Çalışan bir proxy’yi bir kez seçin. Windows’ta açık kaynaklı, ByeDPI tabanlı yerel geçidimizi öneriyoruz. Kendi uyumlu proxy’nizi de kullanabilirsiniz. Diğer siteler doğrudan bağlantıda kalır. Sonuç ağa ve proxy’ye bağlıdır.
 
 ## Microsoft Edge Add-ons search terms
 
@@ -100,11 +106,11 @@ Chrome’da bir site açılmıyor veya erişim engeliyle karşılaşıyor musunu
 - Support: https://github.com/EzerchE/selective-access/issues
 - English privacy: https://github.com/EzerchE/selective-access/blob/main/PRIVACY.md
 - Turkish privacy: https://github.com/EzerchE/selective-access/blob/main/PRIVACY_TR.md
-- Helper downloads/removal: https://github.com/EzerchE/selective-access/releases/latest
+- Windows helper download: https://github.com/EzerchE/selective-access/releases/latest#assets
 
 ## Upload assets
 
-- Store upload: dist/automatic-access-4.19.4.zip ONLY, not the repository or helper archive.
+- Store upload: dist/automatic-access-4.19.5.zip ONLY, not the repository or helper archive.
 - Screenshots: assets/store/screenshot-routing.png and assets/store/screenshot-setup.png, 1280×800; optional dark image: assets/store/screenshot-routing-dark.png.
 - Optional promotional tile: assets/store/promo-small.png, 440×280.
 - Store icon: assets/icon-128.png, 128×128.

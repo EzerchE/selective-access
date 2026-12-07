@@ -1,4 +1,14 @@
 {
+  "routeTools": { "message": "Site veya alan adı ekle" },
+  "routeDomain": { "message": "Alan adı veya adres" },
+  "routeSubdomains": { "message": "Kök alan adını ve tüm alt alan adlarını dahil et" },
+  "routeScopePreview": { "message": "$1 ve tüm alt alan adları yönlendirilecek." },
+  "addRoute": { "message": "Rota ekle" },
+  "removeSiteScope": { "message": "$1 site kapsamını kaldır" },
+  "autoSiteScope": { "message": "Yeni bir site otomatik öğrenildiğinde alt alan adlarını da dahil et" },
+  "autoSiteScopeHint": { "message": "Yeni öğrenilen sayfalara uygulanır. Başka alan adlarındaki hizmetleri ayrıca ekleyin." },
+  "invalidRouteDomain": { "message": "Geçerli bir alan adı veya site adresi girin. Tüm site kapsamı için kaydedilebilir bir kök alan adı gerekir." },
+  "ignoredRouteDomain": { "message": "Rotayı eklemeden önce bu alan adını yoksayılanlar listesinden çıkarın." },
   "accessDisabled": {
     "message": "Otomatik erişim kapalı"
   },

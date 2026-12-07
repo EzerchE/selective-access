@@ -115,7 +115,8 @@ for (const file of files) {
   if (hasSensitiveData(content)) {
     fail(`Olasi hassas veri bulundu: ${relative(file)}`);
   }
-  if (unapprovedPublicHosts(content).length > 0) {
+  // This exact packaged asset contains public registration boundaries, not routing targets.
+  if (relative(file) !== "assets/public-suffix-data.js" && unapprovedPublicHosts(content).length > 0) {
     fail(`Onaylanmamis genel hedef adi bulundu: ${relative(file)}`);
   }
 }
@@ -562,7 +563,9 @@ if (process.argv.includes("--history")) {
     const audited = content.split("\n").map((line) =>
       line.startsWith(`${commit}:tests/background.test.cjs:`)
         ? line.replaceAll(legacyFixtureAddress, "fixture-address") : line).join("\n");
-    if (unapprovedPublicHosts(audited).length > 0 || hasSensitiveData(audited)) {
+    const hostAudit = audited.split("\n").filter(line =>
+      !line.startsWith(`${commit}:assets/public-suffix-data.js:`)).join("\n");
+    if (unapprovedPublicHosts(hostAudit).length > 0 || hasSensitiveData(audited)) {
       fail(`Git gecmisinde kamuya acik olmamasi gereken veri bulundu: ${commit.slice(0, 12)}`);
     }
   }
