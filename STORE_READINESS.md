@@ -16,7 +16,7 @@ Prepared 7 December 2026. Submission materials are prepared; publisher-account a
 - Manifest V3 with packaged JavaScript; no downloaded executable extension code.
 - Permissions: `activeTab`, `notifications`, `proxy`, `scripting`, `storage`, `webRequest`; HTTP/HTTPS/WS/WSS host access supports the disclosed cross-site feature.
 - Switch starts ON, but routing awaits an explicit proxy choice. Setup distinguishes bundled-helper health from a merely saved custom endpoint.
-- Exact-host PAC rules, conventional main-page www alias, ignored-target precedence and local/private exclusions. Normal unlisted traffic stays DIRECT.
+- Exact-host PAC rules by default, optional registration-boundary site scopes, conventional main-page www alias, ignored-target precedence and local/private exclusions. Normal unlisted traffic stays DIRECT.
 - A compatible user-supplied proxy works without native installation. The optional Windows helper needs administrator permission to install/remove, as disclosed.
 - Debug starts off; global measurements require a click. Per-tab diagnostics do not mask resource errors with main-page success.
 - Optional LAN sharing starts OFF after helper installation/update. A separate relay and Private-profile firewall/application checks restrict it to one selected private IPv4 interface/subnet. OFF retains the loopback helper; uninstall removes the helper services and dedicated rule. The helper changes no DNS setting or firewall profile.
