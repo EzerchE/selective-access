@@ -4,11 +4,15 @@
 - Optionally include subdomains when learning a new site. Shared registration boundaries and ignored hosts are excluded.
 - Extension permissions are unchanged. A Windows helper update is not required for this browser feature.
 
+The stable Windows helper download is carried forward from 4.19.3. The IPv4 address-following change remains available in the 4.19.4 helper preview.
+
 ### Türkçe
 
 - Alan adını veya adresi elle ekleyin. İsterseniz kök alan adını ve alt alan adlarını dahil edin.
 - Yeni siteler otomatik öğrenilirken alt alan adı kapsamı isteğe bağlıdır. Ortak kayıt sınırları ve yoksayılan hedefler korunur.
 - Eklenti izinleri aynı kaldı. Bu özellik için Windows yardımcısını güncellemek gerekmez.
+
+Kararlı Windows yardımcı paketi 4.19.3 sürümünden alınmıştır. Değişen IPv4 adresini izleme özelliği 4.19.4 yardımcı önizlemesinde sunulmaya devam eder.
 
 # Automatic Access 4.19.4 — Windows LAN helper preview
 

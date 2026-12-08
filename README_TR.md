@@ -6,17 +6,15 @@ Otomatik Erişim, Edge ve Chrome için bir tarayıcı eklentisidir. Çalışan b
 
 [Chrome’a ekle](https://chromewebstore.google.com/detail/automatic-access/odfkihlhaeapopopacolhihdjdjbddeh?hl=tr) · [Edge’e ekle](https://microsoftedge.microsoft.com/addons/detail/inlkjdjejdkmegncbjbfdgibghpbkhpf) · [Elle kurulum](#elle-kurulum)
 
-Güncel sürüm: **4.19.5**. Tam alan adı veya alt alanları içeren site kapsamı ekleyebilirsiniz. [Sürüm notları](RELEASE_NOTES.md).
+Güncel sürüm: **4.19.5**. [GitHub’dan indir](https://github.com/EzerchE/selective-access/releases/latest). Tam alan adı veya alt alanları içeren site kapsamı ekleyebilirsiniz. [Sürüm notları](RELEASE_NOTES.md).
 
-LAN paylaşımı açık bırakıldığında aynı Özel ağ ve alt ağ geri gelince otomatik devam eder. Bu ağda IPv4 değişirse geçit yeni adreste dinlemeye başlar. İstemcide kullanılacak adresi yardımcının Durum ekranından öğrenebilirsiniz. Güncellemeden sonra paylaşımı bir kez AÇ seçeneğiyle etkinleştirin.
+Kararlı Windows yardımcısı, paylaşımı seçilen Özel ağ ve alt ağ hazır olduğunda yeniden başlatır. Değişen IPv4 adresini izleme özelliği [4.19.4 yardımcı önizlemesindedir](https://github.com/EzerchE/selective-access/releases/tag/v4.19.4).
 
 Mağaza hazırlığı: [iki dilde ilan](STORE_LISTING.md), [başvuru alanları ve veri beyanları](STORE_SUBMISSION.md), [incelemeci talimatları](STORE_REVIEWER_GUIDE.md) ve [doğrulama/hesap adımları](STORE_READINESS.md). Yüklenecek eklenti automatic-access-4.19.5.zip dosyasıdır; yardımcı ve mağaza materyali ZIP'leri ayrıdır. Belgelerin hazırlanması mağazaya başvuru veya onay anlamına gelmez.
 
 <img src="assets/store/screenshot-routing.png" alt="Otomatik Erişim temel arayüzü: seçici yönlendirme ve proxy kurulumu" width="620">
 
 Araç çubuğundaki soru işareti, anahtarın kapalı olduğunu değil bir bağlantı uyarısını belirtir. Sekme tamamlanınca eski yavaş yüklenme uyarısı temizlenir. Yönlendirilen bir sayfa kaynağında hata sürüyorsa ana belge açılsa bile popup ilgili alan adını gösterir. Başarı yalnız aynı sekme, alan adı ve istek türünün uyarısını temizler; ana sayfanın açılması bekleyen bir soket veya kaynak hatasını gizlemez. Rota kurulmadan önce başladığı gözlemlenen istekler ve eski gezinmenin sonuçları yeni rotanın hatası sayılmaz. Normal doğrudan trafik ve öğrenme eşikleri değişmez.
-
-4.18.2 için eklentiyi güncelleyin/yeniden yükleyin. Hazır yardımcı 4.18.1 ile aynıdır; mevcut 4.18.1 yardımcısını bu tanı düzeltmeleri için yeniden kurmanız gerekmez.
 
 ## Bu proje neden önemli?
 
@@ -69,7 +67,6 @@ Otomatik Erişim bu araçların her senaryodaki yerine geçmez. Farklı bir çı
 - İlk doğrudan bağlantı on iki saniye boyunca sonuçlanmazsa araç çubuğu rozeti ve otomatik kapanan tek bir bildirim, algılamanın sürdüğünü açıklar. Sayfa tamamlandığında veya Chrome hata bildirdiğinde mesaj temizlenir; bu uyarı tek başına alan adını yönlendirmez ya da öğrenmez.
 - Genel durum yoklaması sınırlı toplam süre bütçesinin tamamını kullanır; yavaş ölçümler sabit yoklama sayısı yüzünden erken kesilmez. Kullanıcının başlattığı kıtalar arası kontrol olası genel kesinti bulursa kaldırılan rota, hâlâ hata veren açık sekme tarafından on beş dakika boyunca otomatik olarak yeniden öğrenilmez; geçici bekleme kendiliğinden sona ererken sonuç görünür kalır.
 - Yerel geçit uzun süre boşta kalan oturumlarda kararlı çalışmayı sürdürür.
-- Kurallar yalnız listelenen tam alan adlarına uygulanır; ana sayfanın `www` eş adı ayrıca listelenir. Diğer alt alanlar ayrı kanıt ister. Yoksayılan hedef ve alt alanları doğrudan kalır.
 - Doğrudan origin kontrolleri en fazla 2,5 saniye, Chrome zaten DNS çözümleme hatası bildirdiyse 1,5 saniye sürer. Yönlendirilmiş bir sayfanın bağımlılık DNS hatası ve eşikle doğrulanmış WebSocket hatası için ilgisiz HTTP kök kontrolü tekrarlanmaz. Bu rotalar yine geçici kabul edilir ve mevcut kurtarma kurallarına tabidir.
 - PAC uygulaması tamamlanmadan kurtarma başlamaz. Bu nedenle ana sayfa yeniden yükleme devri 1,5 saniye yerine 250 ms'dir; bağımlılık keşifleri eşzamanlı hataları toplamak için 500 ms bekler. Yeni öğrenilen rotaya 60 saniyelik koruma süresi verilir; aynı gezinmedeki paralel hatalar rotayı hemen geri sökemez.
 - Yeni öğrenilen otomatik rota, öğrenmeyi tetikleyen istek türü geçit üzerinden başarılı olana kadar geçicidir. Bu nedenle ana sayfanın HTTP başarısı bir WebSocket rotasını doğrulayamaz. Doğrulanmamış rota aynı türde üç ayrı gezinmede başarısız olursa tam günlük gözlemden sonra kaldırılır; geçit arızaları ve kurtarma yenilemeleri sayılmaz, `www` ile kök alan adı aynı sağlık kaydını paylaşır.
@@ -120,7 +117,7 @@ Yardımcı, yerel SOCKS5 geçidini, yönlendirilen istekler için şifreli DNS v
 
 Eklentiyi Chrome’a GitHub’dan yüklemek için:
 
-1. Depoyu indirin veya klonlayın.
+1. [GitHub sürümünden](https://github.com/EzerchE/selective-access/releases/latest#assets) `automatic-access-4.19.5.zip` dosyasını indirin ve bir klasöre çıkarın.
 2. Chrome'da `chrome://extensions` sayfasını açın.
 3. **Geliştirici modu**nu açın ve **Paketlenmemiş öğe yükle** ile proje klasörünü seçin.
 4. Kurulum sekmesinde proxy’nizi seçip kaydedin. Hazır Windows geçidini seçerseniz önce `helper/install.cmd` dosyasına sağ tıklayıp **Yönetici olarak çalıştır** seçeneğini kullanın. Kurulum sekmesini kapattıysanız eklentinin **Gelişmiş** bölümündeki proxy ayarlarını açın.
