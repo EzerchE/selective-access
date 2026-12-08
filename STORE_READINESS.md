@@ -1,6 +1,6 @@
 # Chrome Web Store preparation — 4.19.5
 
-Prepared 7 December 2026. Submission materials are prepared; publisher-account actions and store review have not been completed by this work. No store approval is claimed.
+Package contents, verification steps, and publisher checklist for the 4.19.5 submission.
 
 ## Submission bundle
 

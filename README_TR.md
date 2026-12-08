@@ -10,11 +10,7 @@ Güncel sürüm: **4.19.5**. [GitHub’dan indir](https://github.com/EzerchE/sel
 
 Kararlı Windows yardımcısı, paylaşımı seçilen Özel ağ ve alt ağ hazır olduğunda yeniden başlatır. Değişen IPv4 adresini izleme özelliği [4.19.4 yardımcı önizlemesindedir](https://github.com/EzerchE/selective-access/releases/tag/v4.19.4).
 
-Mağaza hazırlığı: [iki dilde ilan](STORE_LISTING.md), [başvuru alanları ve veri beyanları](STORE_SUBMISSION.md), [incelemeci talimatları](STORE_REVIEWER_GUIDE.md) ve [doğrulama/hesap adımları](STORE_READINESS.md). Yüklenecek eklenti automatic-access-4.19.5.zip dosyasıdır; yardımcı ve mağaza materyali ZIP'leri ayrıdır. Belgelerin hazırlanması mağazaya başvuru veya onay anlamına gelmez.
-
 <img src="assets/store/screenshot-routing.png" alt="Otomatik Erişim temel arayüzü: seçici yönlendirme ve proxy kurulumu" width="620">
-
-Araç çubuğundaki soru işareti, anahtarın kapalı olduğunu değil bir bağlantı uyarısını belirtir. Sekme tamamlanınca eski yavaş yüklenme uyarısı temizlenir. Yönlendirilen bir sayfa kaynağında hata sürüyorsa ana belge açılsa bile popup ilgili alan adını gösterir. Başarı yalnız aynı sekme, alan adı ve istek türünün uyarısını temizler; ana sayfanın açılması bekleyen bir soket veya kaynak hatasını gizlemez. Rota kurulmadan önce başladığı gözlemlenen istekler ve eski gezinmenin sonuçları yeni rotanın hatası sayılmaz. Normal doğrudan trafik ve öğrenme eşikleri değişmez.
 
 ## Bu proje neden önemli?
 
@@ -27,7 +23,7 @@ Otomatik Erişim, desteklenen bağlantı hatalarını gözlemler ve gerektiğind
 ```mermaid
 flowchart LR
     A[Tarayıcı isteği] --> B{Alan adı yönlendirme listesinde mi?}
-    B -->|Evet| F[PAC yalnız listelenen hedefi yönlendirir]
+    B -->|Evet| F[PAC kuralla eşleşen hedefi yönlendirir]
     B -->|Hayır| C{Doğrudan bağlantı çalışıyor mu?}
     C -->|Evet| D[Bağlantı doğrudan kalır]
     C -->|Desteklenen hata| E[Temizlenmiş origin doğrulanır]
@@ -51,55 +47,17 @@ Eklenti karar katmanıdır; yerel yardımcı ise taşıma katmanıdır. Eklenti 
 
 Otomatik Erişim bu araçların her senaryodaki yerine geçmez. Farklı bir çıkış ağı gerektiğinde VPN, çözümleyici gizliliği veya DNS arızalarında özel DNS, düşük seviyeli elle kontrol için bağımsız ByeDPI daha uygun olabilir. Bu proje; normal gezinmenin hiç değişmemesi, yalnız doğrulanmış biçimde başarısız olan tarayıcı hedeflerinin yerel uyumluluk yolunu kullanması gereken daha dar senaryoya odaklanır.
 
-## Temel davranış
+## Yönlendirme ve doğrudan erişime dönüş
 
-- Normal çalışan bağlantılar doğrudan kalır.
-- Hata eşikleri hata türüne bağlıdır; DNS hatası bir gözlem ve sınırlı origin kontrolünden sonra öğrenilebilir.
-- DNS çözümleme hatası yaşayan ana sayfalar ve harici çerçeveler öğrenilebilir. Tekrarlanan sertifika otoritesi hataları da seçici yeniden denemeyi tetikleyebilir; ancak sertifika doğrulaması hiçbir zaman atlanmaz.
-- Başarısız ana sayfa, temizlenmiş origin kontrolü de başarısızsa öğrenilip yeniden denenir. Ana sayfada tekrarlanan bağlantı sıfırlanması, kapanması, zaman aşımı veya taşıma protokolü hataları, küçük kontrol isteği yanıt alsa bile geçici proxy rotasını tetikleyebilir; başarılı gezinme hata kanıtını temizler. Gerçek ağ hatası vermeyen yavaş sayfa doğrudan kalır.
-- Tarayıcı sekmesi ağ hatası üretmeden olağandan uzun süre yükleniyor kalırsa eklenti rotayı değiştirmeden yavaş sayfa teşhisi gösterir ve isteğe bağlı genel durum kontrolünü sunar.
-- Bir sayfa yönlendirildikten sonra o sayfanın başlattığı ve DNS hatası ya da zaman aşımı yaşayan bağımlılıklar doğrudan origin probu da başarısızsa öğrenilebilir; ilgisiz sayfalar bu genişletilmiş bağımlılık işlemini tetikleyemez.
-- Doğrulama isteği tam adresi tekrarlamaz; kullanıcı bilgisi, yol, sorgu ve fragment kaldırılarak yalnız origin kökü çerezsiz sınanır.
-- Kontroller alan adı bazında yürütülür. Bir hedefteki gecikme diğer alan adlarını bekletmez ve aynı anda en fazla üç doğrulama yapılır.
-- Ana hedef kurtarılırken geç başlayan sayfa bağımlılıkları, ana belge tamamlanmış olsa bile sınırlı bir sakinleşme penceresinde toplanır; gerekirse kontrollü olarak yeniden denenir ve yenileme döngüsü sınırlandırılır.
-- Protokol hataları sınırlı origin kontrolleri kullanır. Yönlendirilmiş sayfadaki tekrarlanan genel WebSocket hatası geçici bağımlılık rotası oluşturabilir; HTTP başarısı WebSocket başarısı sayılmaz.
-- Yerel geçit bağlantı hazırlığı süreyle sınırlıdır. Yalnız loopback üzerinde çalışan sağlık kontrolü, durmuş yerel yardımcı ile çalışan geçit üzerinden de erişilemeyen hedefi ayırır; böylece yanıltıcı kurulum uyarıları ve gereksiz yenilemeler önlenir. Başarıyla açılan sayfanın kalan kaynakları yüklenirken proxy yapılandırması sabit tutulur.
-- İlk doğrudan bağlantı on iki saniye boyunca sonuçlanmazsa araç çubuğu rozeti ve otomatik kapanan tek bir bildirim, algılamanın sürdüğünü açıklar. Sayfa tamamlandığında veya Chrome hata bildirdiğinde mesaj temizlenir; bu uyarı tek başına alan adını yönlendirmez ya da öğrenmez.
-- Genel durum yoklaması sınırlı toplam süre bütçesinin tamamını kullanır; yavaş ölçümler sabit yoklama sayısı yüzünden erken kesilmez. Kullanıcının başlattığı kıtalar arası kontrol olası genel kesinti bulursa kaldırılan rota, hâlâ hata veren açık sekme tarafından on beş dakika boyunca otomatik olarak yeniden öğrenilmez; geçici bekleme kendiliğinden sona ererken sonuç görünür kalır.
-- Yerel geçit uzun süre boşta kalan oturumlarda kararlı çalışmayı sürdürür.
-- Doğrudan origin kontrolleri en fazla 2,5 saniye, Chrome zaten DNS çözümleme hatası bildirdiyse 1,5 saniye sürer. Yönlendirilmiş bir sayfanın bağımlılık DNS hatası ve eşikle doğrulanmış WebSocket hatası için ilgisiz HTTP kök kontrolü tekrarlanmaz. Bu rotalar yine geçici kabul edilir ve mevcut kurtarma kurallarına tabidir.
-- PAC uygulaması tamamlanmadan kurtarma başlamaz. Bu nedenle ana sayfa yeniden yükleme devri 1,5 saniye yerine 250 ms'dir; bağımlılık keşifleri eşzamanlı hataları toplamak için 500 ms bekler. Yeni öğrenilen rotaya 60 saniyelik koruma süresi verilir; aynı gezinmedeki paralel hatalar rotayı hemen geri sökemez.
-- Yeni öğrenilen otomatik rota, öğrenmeyi tetikleyen istek türü geçit üzerinden başarılı olana kadar geçicidir. Bu nedenle ana sayfanın HTTP başarısı bir WebSocket rotasını doğrulayamaz. Doğrulanmamış rota aynı türde üç ayrı gezinmede başarısız olursa tam günlük gözlemden sonra kaldırılır; geçit arızaları ve kurtarma yenilemeleri sayılmaz, `www` ile kök alan adı aynı sağlık kaydını paylaşır.
-- Sağlıklı yerel geçit otomatik öğrenilmiş hedefe erişemezse eklenti bir kez, sınırlandırılmış doğrudan yol denemesi yapar. Aynı türde doğrudan başarı otomatik rotayı kaldırır; başarısızlık rotayı geri yükler. On dakikalık bekleme süresi rota ve yenileme döngüsünü engeller.
-- Kullanıcının açıkça seçtiği rotalar otomatik doğrudan kurtarma ile kaldırılmaz. Eski sürümlerin oluşturduğu rotalarda güvenilir kaynak bilgisi bulunmadığından, kullanıcı kaldırıp yeniden ekleyene kadar bunlar da güvenli biçimde manuel rota gibi korunur.
-- Özel, yerel ve link-local IPv4/IPv6 adresleri yönlendirme dışında tutulur.
-- Öğrenilen ve yoksayılan alan adları yalnız `chrome.storage.local` içinde saklanır.
-- Eklenti ve yardımcı; tarayıcı, adaptör, sistem veya modem DNS yapılandırmasını değiştirmez.
-- Araç çubuğu ikonu doğrudan ve başarılı bağlantıda yazısız kalır. Yerel geçit kullanıldığında mavi `↗`, yeni rota öğrenildiğinde camgöbeği `+`, süren kontrolde turuncu `?`, erişim veya geçit hatasında kırmızı `!`, kapalı durumda gri `×` gösterilir. Kısa işaretler ikonu kapatmaz; durum hem ana sayfanın sonucunu hem de sekmedeki yönlendirilmiş bağımlılıkları izler.
-
-Paketle gelen yerel geçit VPN değildir; görünen çıkış IP'sini veya ülkeyi değiştirmez. Kullanıcının seçtiği uzak proxy çıkış IP'sini ve konumunu değiştirebilir. Yalnız kullanıcının erişim yetkisi bulunan hedeflerde ve yürürlükteki kurallara uygun kullanılmalıdır.
-
-## İlk erişim ve doğrudan bağlantıya dönüş
-
-Ana gezinmedeki kesin DNS hatasından sonra aynı kontrol tekrarlanmaz. PAC uygulandıktan sonra sabit 250 ms beklenmez; diğer desteklenen ana sayfa kontrolleri en fazla bir saniye sürer. Tarayıcı/işletim sisteminin ilk hatayı üretmesine kadar geçen süre eklentinin kontrolünde değildir. Öğrenme eşikleri ve sertifika doğrulaması korunur.
-
-Yönlendirilmiş HTTPS ana sayfası tamamen yüklendikten sonra, en az 15 dakikalık otomatik rota en sık 15 dakikada bir denetlenebilir. En fazla üç saniyelik, tam hedef adına uygulanan DIRECT kuralı altında, çerez/kimlik bilgisi içermeyen iki yeni HTTPS kök isteği başarılı olmalıdır. Yalnız denenen alan adı kaldırılır; denenmemiş www eş adı yönlendirilir. Sayfa yenilenmez ve dış genel durum servisine istek gönderilmez. Kullanıcının eş zamanlı değişikliği önceliklidir.
-
-Elle seçilen, yalnız HTTP, gömülü/API, WebSocket ve WebSocket kullanımı gözlenen karma rotalar korunur. Başarısız/reddedilmiş kontrol veya kontrol sırasında oluşan kaynak hatası rotayı silmez. Kısa deneme sırasında aynı listelenmiş hedefe açılan yeni bağlantılar geçici olarak doğrudan gidebilir; listelenmemiş hedefler ve diğer proxy rotaları değişmez. Kontrol aralığı servis işçisi yeniden başladığında sıfırlanmaz. [Doğrulama ve sınırlar](tests/ROUTING_PERFORMANCE.md).
+- Bir bağlantının yavaşlaması veya hata vermesi tek başına erişim kısıtlaması kanıtı sayılmaz. Eklenti uygun hataları kontrol eder ve yeniden denemeleri sınırlar. Hata türüne göre, çerezleri ve sayfanın yolunu, sorgusunu veya parçasını göndermeden sitenin kök adresini kontrol edebilir.
+- Varsayılan kapsam tam alan adıdır. Bir siteyi daha geniş kapsamda yönlendirmek için **Site veya alan adı ekle** bölümünde **Kök alan adını ve tüm alt alan adlarını dahil et** seçeneğini işaretleyin. Otomatik öğrenmede alt alan adı kapsamı ayrıca açılır ve yeni sitelere uygulanır. Ortak kayıt sınırları ve yoksayılan hedefler kapsam dışında kalır.
+- Uygun otomatik HTTPS rotaları, doğrudan bağlantı kontrolleri başarılı olduğunda kaldırılabilir. Elle seçilen ve WebSocket kullanımı saptanan rotalar korunur. [Kurtarma testleri ve sınırlar](tests/ROUTING_PERFORMANCE.md).
 
 ## Arayüz
 
-Açılır pencere, üzerinde açıldığı sekmeye göre kurgulanmıştır. Tek bir kart o alan adını gösterir, ona ne olduğunu söyler ve yalnız geçerli olan eylemi sunar: geçide al, listeden çıkar veya yoksaymayı kaldır. Tanı kartı yalnız o sekmede gerçekten bir sorun varken altında belirir.
+Açılır pencere, açık sekmenin rotasını ve bağlantı durumunu gösterir. Buradan bir hedefi geçide alabilir, listeden çıkarabilir veya yoksayabilirsiniz. Araç çubuğu rozeti bağlantı denetlenirken, yönlendirilirken veya sorun yaşandığında durumu gösterir.
 
-İki hedef listesi tek bir segment denetimini paylaşır; böylece uzun bir yönlendirme listesi yoksayılanları ekrandan itmez. Satır eylemleri kendi erişilebilir adlarını taşıyan simge düğmeleridir: eğik çizgili daire hedefi yoksayılanlara taşır, çarpı şimdilik kaldırır, ok ise yoksayılan bir hedefi geri getirir.
-
-Günlük akışın dışında kalan her şey tek bir kapalı **Gelişmiş** bölümündedir: geçit seçimi, kurulu sürüm, kurtarma eylemleri ve debug kaydı. Kullanıcı projenin paketle gelen yerel SOCKS5 geçidini veya kendi kimlik doğrulaması gerektirmeyen SOCKS5, SOCKS4, HTTP ya da HTTPS proxy'sini seçebilir. Seçilen proxy, otomatik öğrenilen ve elle seçilen alan adlarında kullanılır. Diğer trafik doğrudan kalır.
-
-Yeni kurulumda eklenti anahtarı açık gelir; ancak kullanıcı paketle gelen yerel geçidi veya özel bir proxy'yi açıkça seçene kadar yönlendirme ve otomatik öğrenme güvenli biçimde bekler. Tek seferlik kurulum sekmesi ve tarayıcı bildirimi, kullanıcının popup'ı kendiliğinden keşfetmesini beklemeden bu gerekliliği görünür kılar. Kurulum ekranı ve Gelişmiş ayarlar; yapılandırılmamış proxy'yi, çalışan yerel geçidi, eksik/durmuş yerel geçidi, kaydedilmiş özel proxy'yi ve Chrome proxy denetimi çakışmasını birbirinden ayırır. Başarılı yerel sağlık denetimi kurulumun tamamlandığını açıkça söyler ve sekmeyi kapatma eylemi sunar; yerel seçenek yanında kurma ve kaldırma yönergeleri görünür kalır. Özel uç noktanın kaydedildiği, fakat gerçek bağlantının ilk yönlendirilen istekte doğrulanacağı dürüstçe belirtilir. Onboarding kapatılırsa ilk anlamlı ana sayfa bağlantı hatasında bir kurulum hatırlatması daha gösterilir; sonraki hatırlatmalar altı saatlik bekleme süresiyle sınırlandırılır.
-
-Alt bölüm kaynak depoya bağlantı verir. Mağaza kurulumlarında güncelleme kontrolü tarayıcı üzerinden yapılır. Elle kurulan kopyalarda GitHub sürümleri bağlantısı gösterilir. Yerel klasörden yapılan güncellemede Chrome kısa süre eski service worker'ı tutarsa **Eklentiyi yeniden yükle** eylemi, eklentiyi kaldırmadan ve listeleri kaybetmeden yeni kodu etkinleştirir.
-
-Açılır pencere tarayıcının açık veya koyu temasını izler. Her denetim klavye odak halkası çizer, aç/kapa anahtarı erişilebilir bir ad taşır ve durum mesajları canlı bölge üzerinden duyurulur.
+Proxy ayarları ve yerel hata ayıklama günlüğü **Gelişmiş** bölümündedir. **Güncellemeleri kontrol et**, mağaza kurulumlarında tarayıcının güncelleme işlevini kullanır. Elle kurulan kopyalarda GitHub sürümlerini açar.
 
 ## Kurulum
 
@@ -215,12 +173,11 @@ node --check popup.js
 node tests/background.test.cjs
 node tests/popup.test.cjs
 node tests/helper-migration.test.cjs
-node scripts/repository-audit.cjs
 node scripts/repository-audit.cjs --history
 node scripts/build-store-zip.cjs
 ```
 
-`scripts/build-store-zip.cjs`, Chrome Web Store arşivini yalnız çalışma zamanı dosyaları ve dağıtım belgeleriyle `dist/` altına yazar. Paketlenen açılır pencereden geliştirmeye özgü önizleme betiğini çıkarır; yardımcı ikili, test, geliştirme betiği veya depo belgesi arşive girerse yazmayı reddeder.
+`scripts/build-store-zip.cjs`, Chrome Web Store arşivini yalnız eklentinin çalışma zamanı dosyaları ve simgeleriyle `dist/` altına yazar. Paketlenen açılır pencereden geliştirmeye özgü önizleme betiğini çıkarır; yardımcı ikili, test, geliştirme betiği veya depo belgesi arşive girerse yazmayı reddeder.
 
 Denetim; izin-belge uyumunu, hassas veri ve genel hedef adlarını, yasaklı DNS/PowerShell davranışını, sınırlandırılmış eski sürüm geçişini, ikili hash'ini, hizmet hesabını, dinamik kod kullanımını ve Git geçmişini kontrol eder.
 
