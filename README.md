@@ -6,17 +6,15 @@ Automatic Access is a browser extension for Edge and Chrome. Choose a working pr
 
 [Install for Chrome](https://chromewebstore.google.com/detail/automatic-access/odfkihlhaeapopopacolhihdjdjbddeh) · [Install for Edge](https://microsoftedge.microsoft.com/addons/detail/inlkjdjejdkmegncbjbfdgibghpbkhpf) · [Manual installation](#manual-installation)
 
-Current version: **4.19.5**. Add exact hostnames or choose site scope to include subdomains. See [release notes](RELEASE_NOTES.md).
+[Download 4.19.5 on GitHub](https://github.com/EzerchE/selective-access/releases/latest). Add exact hostnames or choose site scope to include subdomains. See [release notes](RELEASE_NOTES.md).
 
-An enabled LAN share resumes on the selected Private network and subnet after restart. The helper follows a new IPv4 address on that network, and Status shows the address clients should use. After a helper update, select ON once to enable sharing.
+The stable Windows helper resumes sharing when the selected Private network and subnet become available. Following a changed IPv4 address is available in the [4.19.4 helper preview](https://github.com/EzerchE/selective-access/releases/tag/v4.19.4).
 
 Store preparation: [localized listing](STORE_LISTING.md), [application fields and data disclosures](STORE_SUBMISSION.md), [reviewer instructions](STORE_REVIEWER_GUIDE.md), and [verification/account steps](STORE_READINESS.md). The runtime upload is automatic-access-4.19.5.zip; the helper and store-materials ZIPs are separate. Preparing these files is not a store submission or approval.
 
 <img src="assets/store/screenshot-routing.png" alt="Automatic Access base interface: selective routing and proxy setup" width="620">
 
 The toolbar's question mark means a connection warning, not a disabled switch. A completed tab clears its old slow-loading warning. If a routed page resource still fails, the popup identifies its hostname, even when the main document loads. A successful connection clears only that tab's matching hostname/request type; a main-page response cannot mask a pending socket or resource failure. Requests observed before their route was installed and results from an older navigation do not become new-route failures. Normal direct traffic and learning thresholds are unchanged.
-
-For 4.18.2, reload/update the extension. The bundled helper is unchanged from 4.18.1; an existing 4.18.1 helper does not need reinstalling for these diagnostic fixes.
 
 ## Why this project matters
 
@@ -72,7 +70,6 @@ Automatic Access does not replace these tools in every scenario. A VPN is approp
 - PAC application is awaited before recovery. Main-page reload hand-off is therefore 250 ms instead of 1.5 seconds, while dependency discoveries settle for 500 ms so simultaneous failures are batched. A newly learned route receives a 60-second grace period before direct recovery can remove it, preventing concurrent failures from immediately undoing the route.
 - Global status polling uses its full bounded time budget, allowing slow measurements to finish instead of ending early at a fixed poll count. When a user-requested multi-continent check finds a likely general outage, the removed route is not automatically relearned by the still-failing tab for fifteen minutes; the result remains visible while the temporary hold expires naturally.
 - The local gateway remains stable during long-running idle sessions.
-- Learned rules apply only to the exact hostname that produced the error.
 - A newly learned automatic route is provisional until the same request type that triggered learning succeeds through the gateway. Main-page HTTP success therefore cannot confirm a WebSocket route. An unconfirmed route that fails three separate matching navigations is removed after a full day of observation; gateway failures and recovery reloads are excluded, and `www` shares one health record with the apex domain.
 - When a healthy local gateway cannot reach a target on an automatically learned route, the extension performs one bounded direct-path trial. A matching direct success removes the automatic route; failure restores it. A ten-minute cooldown prevents route/reload loops.
 - Routes explicitly selected by the user are never removed by automatic direct recovery. Routes created by older versions have no trustworthy provenance and are conservatively treated the same way until the user removes or re-adds them.
@@ -121,7 +118,7 @@ The helper adds a local SOCKS5 endpoint, encrypted DNS for routed requests with 
 
 To load the extension from GitHub in Chrome:
 
-1. Download or clone this repository.
+1. Download `automatic-access-4.19.5.zip` from the [GitHub release](https://github.com/EzerchE/selective-access/releases/latest#assets) and extract it into a folder.
 2. Open `chrome://extensions` in Chrome.
 3. Enable **Developer mode**, select **Load unpacked**, and choose the project folder.
 4. In the setup tab, choose and save your proxy. If you choose the bundled Windows gateway, first right-click `helper/install.cmd` and select **Run as administrator**. If the setup tab was closed, open the proxy settings under **Advanced** in the extension popup.
