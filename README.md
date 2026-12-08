@@ -6,7 +6,7 @@ Automatic Access is a browser extension for Edge and Chrome. Choose a working pr
 
 [Install for Chrome](https://chromewebstore.google.com/detail/automatic-access/odfkihlhaeapopopacolhihdjdjbddeh) · [Install for Edge](https://microsoftedge.microsoft.com/addons/detail/inlkjdjejdkmegncbjbfdgibghpbkhpf) · [Manual installation](#manual-installation)
 
-[Download 4.19.5 on GitHub](https://github.com/EzerchE/selective-access/releases/latest). Add exact hostnames or choose site scope to include subdomains. See [release notes](RELEASE_NOTES.md).
+Current version: **4.19.5**. [Download on GitHub](https://github.com/EzerchE/selective-access/releases/latest). Add exact hostnames or choose site scope to include subdomains. See [release notes](RELEASE_NOTES.md).
 
 The stable Windows helper resumes sharing when the selected Private network and subnet become available. Following a changed IPv4 address is available in the [4.19.4 helper preview](https://github.com/EzerchE/selective-access/releases/tag/v4.19.4).
 

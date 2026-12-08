@@ -6,7 +6,7 @@ Otomatik Erişim, Edge ve Chrome için bir tarayıcı eklentisidir. Çalışan b
 
 [Chrome’a ekle](https://chromewebstore.google.com/detail/automatic-access/odfkihlhaeapopopacolhihdjdjbddeh?hl=tr) · [Edge’e ekle](https://microsoftedge.microsoft.com/addons/detail/inlkjdjejdkmegncbjbfdgibghpbkhpf) · [Elle kurulum](#elle-kurulum)
 
-[GitHub’dan 4.19.5’i indir](https://github.com/EzerchE/selective-access/releases/latest). Tam alan adı veya alt alanları içeren site kapsamı ekleyebilirsiniz. [Sürüm notları](RELEASE_NOTES.md).
+Güncel sürüm: **4.19.5**. [GitHub’dan indir](https://github.com/EzerchE/selective-access/releases/latest). Tam alan adı veya alt alanları içeren site kapsamı ekleyebilirsiniz. [Sürüm notları](RELEASE_NOTES.md).
 
 Kararlı Windows yardımcısı, paylaşımı seçilen Özel ağ ve alt ağ hazır olduğunda yeniden başlatır. Değişen IPv4 adresini izleme özelliği [4.19.4 yardımcı önizlemesindedir](https://github.com/EzerchE/selective-access/releases/tag/v4.19.4).
 
