@@ -1,6 +1,6 @@
 # Chrome Web Store application fields — 4.19.5
 
-Prepared 7 December 2026 for automatic-access-4.19.5.zip. Copy these English field texts; use STORE_LISTING.md for localized listings and STORE_REVIEWER_GUIDE.md for testing. This is a prepared declaration based on shipped behavior, not a completed Dashboard submission. The owner must compare the actual form wording and certify the answers personally.
+Field text for automatic-access-4.19.5.zip. See [localized listings](STORE_LISTING.md) and [reviewer tests](STORE_REVIEWER_GUIDE.md). Review the actual form and uploaded package before certifying the answers.
 
 ## Single purpose — English
 
@@ -89,7 +89,7 @@ Prepared position: Yes for the certifications, subject to the owner's final comp
 
 ## Owner-only account facts
 
-The owner must enter verified contact details, complete required account security, and select the applicable legal/trader and distribution declarations in the publisher account. These facts are not fabricated, inferred or committed here. No Developer Dashboard submission has been made.
+The owner must enter verified contact details, complete required account security, and select the applicable legal/trader and distribution declarations in the publisher account.
 
 ## Preparation references
 
