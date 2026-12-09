@@ -1,3 +1,17 @@
+# Automatic Access Windows helper 4.19.6
+
+- For routed HTTPS hostnames, the Windows gateway checks ordinary TLS to the resolved public address. A successful check lets the gateway use an ordinary outbound connection while the browser stays on the selected proxy. If the check fails, the gateway uses the existing ByeDPI path.
+- The check is shared for concurrent requests, bounded to one second, and reset on network changes. Browser certificate validation and the private LAN restrictions still apply.
+- Includes the LAN relay from the 4.19.4 preview. It can follow a changed IPv4 address on the same eligible Private network and subnet. Existing clients still need the address shown by the host.
+- Update the helper on its Windows host with `helper/install.cmd` as Administrator. If you use LAN sharing, turn it ON again with `helper/share.cmd`. The browser package included here remains version 4.19.5.
+
+### Türkçe
+
+- Windows geçidi, yönlendirilen HTTPS alan adlarının çözüldüğü genel IP adresinde normal TLS bağlantısını denetler. Başarılı olursa tarayıcı seçili proxy’yi kullanmaya devam ederken geçit normal çıkış bağlantısını kullanır. Kontrol başarısız olursa mevcut ByeDPI yolu kullanılır.
+- Kontrol eşzamanlı istekler arasında paylaşılır, bir saniyeyle sınırlıdır ve ağ değişince sıfırlanır. Tarayıcı sertifika doğrulaması ve Özel ağ kısıtlamaları geçerlidir.
+- Paket, 4.19.4 önizlemesindeki LAN geçidini içerir. Geçit, aynı uygun Özel ağ ve alt ağda değişen IPv4 adresine geçebilir. İstemcide sunucunun gösterdiği adres kullanılmalıdır.
+- Yardımcının çalıştığı Windows bilgisayarda `helper/install.cmd` dosyasını yönetici olarak çalıştırın. LAN paylaşımı kullanıyorsanız `helper/share.cmd` ile yeniden açın. Bu sürümde sunulan tarayıcı paketi 4.19.5’tir.
+
 # Automatic Access 4.19.5 — Site and subdomain routing
 
 - Add a hostname or URL manually and choose whether to include its registered domain and subdomains.

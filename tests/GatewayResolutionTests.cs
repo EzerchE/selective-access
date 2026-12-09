@@ -88,6 +88,21 @@ internal static class GatewayResolutionTests {
         Func<Task<SelectiveAccessGateway.DnsAnswer>> failure=delegate { failures++;return Task.FromResult(new SelectiveAccessGateway.DnsAnswer(new IPAddress[0],0)); };
         await cache.GetAsync("failure.example",failure); await cache.GetAsync("failure.example",failure);
         Check(failures==2,"negative answers are never cached");
+        var directCache = new SelectiveAccessGateway.AnswerCache(delegate { return now; }, cacheEmpty: true);
+        int directChecks = 0;
+        Func<Task<SelectiveAccessGateway.DnsAnswer>> unavailableTls = delegate {
+            directChecks++;
+            return Task.FromResult(new SelectiveAccessGateway.DnsAnswer(new IPAddress[0], 10000));
+        };
+        await directCache.GetAsync("tls.example", unavailableTls);
+        await directCache.GetAsync("tls.example", unavailableTls);
+        Check(directChecks == 1, "an unavailable direct TLS path does not add a probe per connection");
+        now += 10001;
+        await directCache.GetAsync("tls.example", unavailableTls);
+        Check(directChecks == 2, "an unavailable TLS path is checked again after its cooldown");
+        directCache.Clear();
+        await directCache.GetAsync("tls.example", unavailableTls);
+        Check(directChecks == 3, "a network change clears an unavailable TLS path");
         int throws=0;
         Func<Task<SelectiveAccessGateway.DnsAnswer>> throwing=delegate { throws++;throw new Exception("fixture"); };
         await cache.GetAsync("throw.example",throwing);await cache.GetAsync("throw.example",throwing);
