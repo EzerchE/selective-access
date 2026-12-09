@@ -1,6 +1,6 @@
 # Optional Windows ByeDPI helper
 
-Release package: 4.19.4 (preview). Update the helper and select ON once to enable address changes within the trusted network.
+Release package: 4.19.6. The gateway checks ordinary TLS for routed HTTPS hostnames and uses the ByeDPI path when the check fails. Update the helper and select ON once to re-enable sharing.
 
 The helper requires .NET Framework 4.6 or later. It is prepared for current Windows 10/11 runtimes; older runtimes have not been validated.
 

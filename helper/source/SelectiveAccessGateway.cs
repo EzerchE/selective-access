@@ -22,12 +22,14 @@ internal static class SelectiveAccessGateway
     private const int SystemDnsTimeoutMs = 1200;
     private const int DohProviderTimeoutMs = 1800;
     private const int ConnectionSetupTimeoutMs = 7000;
+    private const int DirectTlsCheckTimeoutMs = 1000;
     private static bool ConsoleMode;
     private static readonly CancellationTokenSource StopSource = new CancellationTokenSource();
     private static ServiceStatusHandle statusHandle;
     private static ServiceControlHandler controlHandler;
     private static ServiceMainFunction serviceMain;
     private static readonly AnswerCache EncryptedAnswers = new AnswerCache();
+    private static readonly AnswerCache DirectTlsAddresses = new AnswerCache(cacheEmpty: true);
     private static readonly object ProviderGate = new object();
     private static int PreferredProvider;
     private static int ProviderGeneration;
@@ -35,6 +37,7 @@ internal static class SelectiveAccessGateway
     internal static void ResetEncryptedResolution() {
         lock (ProviderGate) { PreferredProvider = 0; ProviderGeneration++; }
         EncryptedAnswers.Clear();
+        DirectTlsAddresses.Clear();
     }
 
     internal sealed class DnsAnswer {
@@ -53,10 +56,12 @@ internal static class SelectiveAccessGateway
         private readonly Dictionary<string, Entry> Cached = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Task<DnsAnswer>> Pending = new Dictionary<string, Task<DnsAnswer>>(StringComparer.OrdinalIgnoreCase);
         private readonly Func<long> Now;
+        private readonly bool CacheEmpty;
         private int Generation;
-        internal AnswerCache(Func<long> now = null) {
+        internal AnswerCache(Func<long> now = null, bool cacheEmpty = false) {
             Stopwatch clock = Stopwatch.StartNew();
             Now = now ?? delegate { return clock.ElapsedMilliseconds; };
+            CacheEmpty = cacheEmpty;
         }
         internal Task<DnsAnswer> GetAsync(string host, Func<Task<DnsAnswer>> lookup) {
             TaskCompletionSource<DnsAnswer> completion;
@@ -84,7 +89,7 @@ internal static class SelectiveAccessGateway
                 if (generation != Generation) answer = new DnsAnswer(new IPAddress[0], 0);
                 else {
                     Pending.Remove(host);
-                    if (answer.Addresses.Length > 0 && answer.LifetimeMs > 0) {
+                    if ((CacheEmpty || answer.Addresses.Length > 0) && answer.LifetimeMs > 0) {
                         if (Cached.Count >= 256) Cached.Clear();
                         Cached[host] = new Entry { Answer = answer, Expires = Now() + answer.LifetimeMs };
                     }
@@ -231,10 +236,10 @@ internal static class SelectiveAccessGateway
                         // not produce an address. Literal IP requests stay unchanged.
                         IPAddress[] encryptedAddresses = await ResolveEncryptedAsync(host, setupToken).ConfigureAwait(false);
                         if (encryptedAddresses.Length > 0) {
-                            backend = await TryBackendAddressesAsync(encryptedAddresses, port, setupToken).ConfigureAwait(false);
+                            backend = await ConnectRoutedHostnameAsync(host, encryptedAddresses, port, setupToken).ConfigureAwait(false);
                         } else {
                             IPAddress[] systemAddresses = await ResolveSystemAsync(host).ConfigureAwait(false);
-                            backend = await TryBackendAddressesAsync(systemAddresses, port, setupToken).ConfigureAwait(false);
+                            backend = await ConnectRoutedHostnameAsync(host, systemAddresses, port, setupToken).ConfigureAwait(false);
                         }
                     }
                 }
@@ -314,6 +319,50 @@ internal static class SelectiveAccessGateway
             }
         }
         return new DnsAnswer(new IPAddress[0], 0);
+    }
+
+    private static async Task<TcpClient> ConnectRoutedHostnameAsync(string host, IPAddress[] addresses, int port, CancellationToken token)
+    {
+        if (port == 443) {
+            foreach (IPAddress address in addresses) {
+                if (!PublicDestination(address)) continue;
+                string key = host + "|" + address;
+                DnsAnswer proof = await WithCancellation(DirectTlsAddresses.GetAsync(key,
+                    () => CheckDirectTlsAsync(host, address)), token).ConfigureAwait(false);
+                if (proof.Addresses.Length > 0) {
+                    using (CancellationTokenSource connect = CancellationTokenSource.CreateLinkedTokenSource(token)) {
+                        connect.CancelAfter(DirectTlsCheckTimeoutMs);
+                        try { return await ConnectDirectAsync(address, port, connect.Token).ConfigureAwait(false); }
+                        catch (SocketException) { DirectTlsAddresses.Invalidate(key); }
+                        catch (OperationCanceledException) { DirectTlsAddresses.Invalidate(key); }
+                    }
+                    token.ThrowIfCancellationRequested();
+                }
+                break;
+            }
+        }
+        return await TryBackendAddressesAsync(addresses, port, token).ConfigureAwait(false);
+    }
+
+    private static async Task<DnsAnswer> CheckDirectTlsAsync(string host, IPAddress address)
+    {
+        // Verify an ordinary TLS connection independently. The client still
+        // negotiates its own TLS on a fresh socket, without replaying its bytes.
+        using (CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(StopSource.Token)) {
+            timeout.CancelAfter(DirectTlsCheckTimeoutMs);
+            try {
+                using (TcpClient client = await ConnectDirectAsync(address, 443, timeout.Token).ConfigureAwait(false))
+                using (SslStream tls = new SslStream(client.GetStream(), false)) {
+                    await WithCancellation(tls.AuthenticateAsClientAsync(host, null, SslProtocols.Tls12, false),
+                        timeout.Token).ConfigureAwait(false);
+                    return new DnsAnswer(new[] { address }, 30000);
+                }
+            } catch (SocketException) { }
+            catch (IOException) { }
+            catch (AuthenticationException) { }
+            catch (OperationCanceledException) { }
+        }
+        return new DnsAnswer(new IPAddress[0], 10000);
     }
 
     private static async Task<TcpClient> TryBackendAddressesAsync(IPAddress[] addresses, int port, CancellationToken token)

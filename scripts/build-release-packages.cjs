@@ -5,13 +5,15 @@ const crypto = require("node:crypto");
 const { buildZip, buildStorePackage } = require("./build-store-zip.cjs");
 const root = path.resolve(__dirname, "..");
 const version = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8")).version;
+const helperVersion = fs.readFileSync(path.join(root, "helper/version.txt"), "utf8").trim();
+if (!/^\d+\.\d+\.\d+$/.test(helperVersion)) throw new Error("Invalid Windows helper version");
 const dist = path.join(root, "dist");
 
 // Explicit lists keep local experiments, private diagnostics and extra native
 // binaries out of distributed helper and publisher-material archives.
 const helperFiles = [
   "helper/install.cmd", "helper/migrate-legacy.cmd", "helper/README.md",
-  "helper/share.cmd", "helper/uninstall.cmd", "helper/bin/BYEDPI_LICENSE.txt",
+  "helper/share.cmd", "helper/uninstall.cmd", "helper/version.txt", "helper/bin/BYEDPI_LICENSE.txt",
   "helper/bin/ciadpi.exe", "helper/bin/GATEWAY_SOURCE.md", "helper/bin/LAN_SHARE_SOURCE.md",
   "helper/bin/SelectiveAccessGateway.exe", "helper/bin/SelectiveAccessLanShare.exe", "helper/bin/SOURCE.md",
   "helper/source/build-gateway.cmd", "helper/source/build-lan-share.cmd",
@@ -32,7 +34,7 @@ function archive(name, files, entryName = (name) => name) {
 
 buildStorePackage();
 const names = [`automatic-access-${version}.zip`,
-  archive(`selective-access-helper-${version}.zip`, helperFiles),
+  archive(`selective-access-helper-${helperVersion}.zip`, helperFiles),
   archive(`automatic-access-store-materials-${version}.zip`, materialFiles, (name) => name.replace(/^assets\//, ""))];
 const sums = names.map((name) => `${crypto.createHash("sha256").update(fs.readFileSync(path.join(dist, name))).digest("hex")}  ${name}`).join("\n") + "\n";
 fs.writeFileSync(path.join(dist, "SHA256SUMS.txt"), sums);
