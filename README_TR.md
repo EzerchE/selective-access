@@ -6,7 +6,7 @@ Otomatik Erişim, Edge ve Chrome için bir tarayıcı eklentisidir. Çalışan b
 
 [Chrome’a ekle](https://chromewebstore.google.com/detail/automatic-access/odfkihlhaeapopopacolhihdjdjbddeh?hl=tr) · [Edge’e ekle](https://microsoftedge.microsoft.com/addons/detail/inlkjdjejdkmegncbjbfdgibghpbkhpf) · [Elle kurulum](#elle-kurulum)
 
-Güncel sürüm: **4.19.5**. [GitHub’dan indir](https://github.com/EzerchE/selective-access/releases/latest). Tam alan adı veya alt alanları içeren site kapsamı ekleyebilirsiniz. [Sürüm notları](RELEASE_NOTES.md).
+Güncel sürüm: **4.19.7**. [GitHub’dan indir](https://github.com/EzerchE/selective-access/releases/latest). Tam alan adı veya alt alanları içeren site kapsamı ekleyebilirsiniz. [Sürüm notları](RELEASE_NOTES.md).
 
 **Windows yardımcısı 4.19.6**, seçilen Özel ağ ve alt ağda değişen IPv4 adresini izler. Geçit, uyumlu yönlendirilmiş hedeflerde normal TLS bağlantısını kullanabilir.
 
@@ -49,6 +49,7 @@ Otomatik Erişim bu araçların her senaryodaki yerine geçmez. Farklı bir çı
 
 ## Yönlendirme ve doğrudan erişime dönüş
 
+- Yeni bir otomatik ana sayfa rotası, site seçilen proxy üzerinden yanıt verirse kaydedilir. İki bağlantı da başarısız olursa liste değişmez.
 - Bir bağlantının yavaşlaması veya hata vermesi tek başına erişim kısıtlaması kanıtı sayılmaz. Eklenti uygun hataları kontrol eder ve yeniden denemeleri sınırlar. Hata türüne göre, çerezleri ve sayfanın yolunu, sorgusunu veya parçasını göndermeden sitenin kök adresini kontrol edebilir.
 - Varsayılan kapsam tam alan adıdır. Bir siteyi daha geniş kapsamda yönlendirmek için **Site veya alan adı ekle** bölümünde **Kök alan adını ve tüm alt alan adlarını dahil et** seçeneğini işaretleyin. Otomatik öğrenmede alt alan adı kapsamı ayrıca açılır ve yeni sitelere uygulanır. Ortak kayıt sınırları ve yoksayılan hedefler kapsam dışında kalır.
 - Uygun otomatik HTTPS rotaları, doğrudan bağlantı kontrolleri başarılı olduğunda kaldırılabilir. Elle seçilen ve WebSocket kullanımı saptanan rotalar korunur. [Kurtarma testleri ve sınırlar](tests/ROUTING_PERFORMANCE.md).
@@ -75,7 +76,7 @@ Yardımcı, yerel SOCKS5 geçidini, yönlendirilen istekler için şifreli DNS v
 
 Eklentiyi Chrome’a GitHub’dan yüklemek için:
 
-1. [GitHub sürümünden](https://github.com/EzerchE/selective-access/releases/latest#assets) `automatic-access-4.19.5.zip` dosyasını indirin ve bir klasöre çıkarın.
+1. [GitHub sürümünden](https://github.com/EzerchE/selective-access/releases/latest#assets) `automatic-access-4.19.7.zip` dosyasını indirin ve bir klasöre çıkarın.
 2. Chrome'da `chrome://extensions` sayfasını açın.
 3. **Geliştirici modu**nu açın ve **Paketlenmemiş öğe yükle** ile proje klasörünü seçin.
 4. Kurulum sekmesinde proxy’nizi seçip kaydedin. Hazır Windows geçidini seçerseniz önce `helper/install.cmd` dosyasına sağ tıklayıp **Yönetici olarak çalıştır** seçeneğini kullanın. Kurulum sekmesini kapattıysanız eklentinin **Gelişmiş** bölümündeki proxy ayarlarını açın.

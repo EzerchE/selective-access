@@ -1,6 +1,6 @@
-# Reviewer test instructions — 4.19.5
+# Reviewer test instructions — 4.19.7
 
-Upload: automatic-access-4.19.5.zip. No product account, subscription, credential or license key is required. A working proxy is needed to test traffic routing; no developer-operated public test proxy is provided.
+Upload: automatic-access-4.19.7.zip. No product account, subscription, credential or license key is required. A working proxy is needed to test traffic routing; no developer-operated public test proxy is provided.
 
 ## Copy-ready reviewer instructions
 
@@ -15,6 +15,10 @@ Upload: automatic-access-4.19.5.zip. No product account, subscription, credentia
 9. Optional Windows path: download/extract the complete helper archive from the latest release. Run helper/install.cmd as administrator. Select Bundled local gateway and Check again. A healthy loopback endpoint returns HTTP 204 and setup can finish. This native installation is separate from, and excluded from, the store ZIP.
 10. Optional LAN path: on the helper host run helper/share.cmd, choose ON and approve elevation. Only eligible trusted Private IPv4 Ethernet/Wi-Fi networks with an enabled firewall are accepted. Another same-subnet computer selects Custom proxy → SOCKS5 with the displayed host and port 1082; it needs no local helper. Keep the host running. OFF removes the dedicated relay/rule while retaining the loopback helper. Public/Domain/mixed profiles are refused; profile/address changes close the relay connections. The stable helper resumes sharing on the original trusted binding. Automatic rebinding after an IPv4 address change is available in the separate 4.19.4 helper preview. OFF/uninstall prevents automatic resumption. Do not configure router port forwarding.
 11. To remove the helper, switch the extension off or select another proxy, then run helper/uninstall.cmd as administrator. Removing the extension alone does not remove Windows services. If the folder was deleted, download/extract the helper again to obtain the uninstaller. Independently chosen proxies are not installed or removed by the extension.
+
+## Automatic learning during an outage
+
+With a configured proxy and a fresh test hostname, simulate a failed direct request while the browser still reports online and the proxy also cannot reach the origin. The hostname should remain out of the routed list, with no automatic reload. Restore the proxy path while keeping the direct test failure. The next qualifying navigation should add the hostname and retry. Use controlled infrastructure.
 
 ## Resource-block diagnostic
 

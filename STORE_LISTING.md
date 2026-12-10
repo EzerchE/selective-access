@@ -1,4 +1,4 @@
-# Browser store listings — 4.19.5
+# Browser store listings — 4.19.7
 
 Copy each locale into its corresponding listing. Names and short descriptions match the packaged locale catalogues. Preparation is not store approval.
 
@@ -39,6 +39,9 @@ HTTPS certificate validation remains enabled. HTTP/SOCKS proxy transport does no
 
 Free and open source. No product account or subscription is required. The optional donation link unlocks no feature. Use only where authorized. Results depend on the destination, network and selected proxy; not every restriction or failure can be resolved, and first attempts can take time.
 
+
+4.19.7 update: New automatic main-page routes are saved only after the site responds through the selected proxy. A connection outage does not add unreachable sites to the list.
+
 ## Türkçe
 
 ### Ad
@@ -76,6 +79,9 @@ HTTPS sertifika doğrulaması açık kalır. HTTP/SOCKS aktarımı bağlantı ü
 
 Ücretsiz ve açık kaynaklıdır. Ürün hesabı veya abonelik gerekmez. Bağış bağlantısı hiçbir özelliği açmak için zorunlu değildir. Yalnız yetkili olduğunuz durumlarda kullanın. Sonuç hedefe, ağa ve proxy'ye bağlıdır; her kısıtlama veya hata çözülemez ve ilk denemeler zaman alabilir.
 
+
+4.19.7 güncellemesi: Yeni otomatik ana sayfa rotaları, site seçili proxy üzerinden yanıt verirse kaydedilir. Bağlantı kesintisinde ulaşılamayan siteler listeye eklenmez.
+
 ## Chrome Web Store opening paragraphs
 
 For the Chrome Web Store, replace the first paragraph of each detailed description with its opening below. Keep the rest of the matching description, starting with the paragraph about manual routing.
@@ -110,7 +116,7 @@ Chrome’da bir site açılmıyor mu? Otomatik Erişim, desteklenen bağlantı h
 
 ## Upload assets
 
-- Store upload: dist/automatic-access-4.19.5.zip ONLY, not the repository or helper archive.
+- Store upload: dist/automatic-access-4.19.7.zip ONLY, not the repository or helper archive.
 - Screenshots: assets/store/screenshot-routing.png and assets/store/screenshot-setup.png, 1280×800; optional dark image: assets/store/screenshot-routing-dark.png.
 - Optional promotional tile: assets/store/promo-small.png, 440×280.
 - Store icon: assets/icon-128.png, 128×128.
