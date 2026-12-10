@@ -1,15 +1,15 @@
-# Chrome Web Store preparation — 4.19.5
+# Chrome Web Store preparation — 4.19.7
 
-Package contents, verification steps, and publisher checklist for the 4.19.5 submission.
+Package contents, verification steps, and publisher checklist for the 4.19.7 submission.
 
 ## Submission bundle
 
-- Upload only dist/automatic-access-4.19.5.zip, not the repository or helper archive.
+- Upload only dist/automatic-access-4.19.7.zip, not the repository or helper archive.
 - STORE_LISTING.md: English/Turkish descriptions, public links and assets.
 - STORE_SUBMISSION.md: single purpose, permission reasons, remote-code answer, conservative data-use declarations and owner-only account fields.
 - STORE_REVIEWER_GUIDE.md: copy-ready tests, proxy/helper prerequisites and removal.
 - PRIVACY.md / PRIVACY_TR.md: public recipients, retention and Limited Use notices.
-- automatic-access-store-materials-4.19.5.zip: documents, screenshots, promo tile and icon, separate from the runtime ZIP.
+- automatic-access-store-materials-4.19.7.zip: documents, screenshots, promo tile and icon, separate from the runtime ZIP.
 
 ## Included behavior
 
@@ -25,7 +25,7 @@ Package contents, verification steps, and publisher checklist for the 4.19.5 sub
 
 ## Verification and limits
 
-4.19.5 adds explicit whole-site routing and optional subdomain coverage for newly learned pages. Shared registration boundaries and ignored targets stay outside the route. No new permissions are required.
+4.19.7 verifies that a new main-page route responds through the selected proxy before adding it. When both paths fail during startup or an outage, no route is added and no automatic reload is scheduled. No new permissions are required.
 
 Historical live validation on 2026-11-12 covered administrator installation, scoped firewall matching, ON/OFF cleanup, Public-profile shutdown and second-computer browser/TCP access. Installed-helper health and routed resolution were checked. The computer was not rebooted; automatic-start configuration was verified. Follow-up native lifecycle/readiness checks on 2026-11-16 passed, including unavailable-binding startup without a listener and restoration of the original binding. These are earlier live results, not a new full reboot or a live multi-device latency benchmark. See tests/LAN_VALIDATION.md and tests/GATEWAY_PERFORMANCE.md.
 
@@ -37,7 +37,7 @@ Run runtime syntax and background, popup, migration, resolver, LAN, localization
 
 ## Publisher-only Dashboard actions
 
-Enter verified contact details, complete account security, choose the applicable legal/trader declarations and distribution regions, and select a category available in the current Dashboard. Review the prepared data-category mapping against the form, add the public privacy URL, upload automatic-access-4.19.5.zip and graphics, and submit for review. Local hostname processing is still data handling; do not certify that no data is handled. Personal/legal account facts are not inferred or stored in the repository.
+Enter verified contact details, complete account security, choose the applicable legal/trader declarations and distribution regions, and select a category available in the current Dashboard. Review the prepared data-category mapping against the form, add the public privacy URL, upload automatic-access-4.19.7.zip and graphics, and submit for review. Local hostname processing is still data handling; do not certify that no data is handled. Personal/legal account facts are not inferred or stored in the repository.
 
 No Dashboard submission is performed by release scripts. Signing the optional native helper is recommended for publisher trust but is not represented as a universal extension-store requirement.
 

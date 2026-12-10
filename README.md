@@ -6,7 +6,7 @@ Automatic Access is a browser extension for Edge and Chrome. Choose a working pr
 
 [Install for Chrome](https://chromewebstore.google.com/detail/automatic-access/odfkihlhaeapopopacolhihdjdjbddeh) · [Install for Edge](https://microsoftedge.microsoft.com/addons/detail/inlkjdjejdkmegncbjbfdgibghpbkhpf) · [Manual installation](#manual-installation)
 
-Current version: **4.19.5**. [Download on GitHub](https://github.com/EzerchE/selective-access/releases/latest). Add exact hostnames or choose site scope to include subdomains. See [release notes](RELEASE_NOTES.md).
+Current version: **4.19.7**. [Download on GitHub](https://github.com/EzerchE/selective-access/releases/latest). Add exact hostnames or choose site scope to include subdomains. See [release notes](RELEASE_NOTES.md).
 
 **Windows helper 4.19.6** follows a changed IPv4 address on the selected Private network and subnet. Its gateway can use ordinary TLS for compatible routed destinations.
 
@@ -49,6 +49,7 @@ Automatic Access does not replace these tools in every scenario. A VPN is approp
 
 ## Routing and recovery
 
+- A new automatic main-page route is saved only if the site answers through the selected proxy. If both connection paths fail, the list stays unchanged.
 - A slow or failed connection does not necessarily indicate an access restriction. The extension checks eligible failures and bounds its retries. Depending on the error, it may check the origin root without cookies or the original path, query, or fragment.
 - Routing defaults to exact hostnames. Under **Add site or domain**, choose **Include the root domain and all subdomains** for a broader route. Automatic subdomain coverage is a separate opt-in for newly learned sites. Shared registration boundaries and ignored destinations stay outside that scope.
 - Eligible automatically learned HTTPS routes can return to direct access after successful checks. Manual routes and routes with WebSocket evidence are preserved. [Recovery tests and limits](tests/ROUTING_PERFORMANCE.md).
@@ -75,7 +76,7 @@ The helper adds a local SOCKS5 endpoint, encrypted DNS for routed requests with 
 
 To load the extension from GitHub in Chrome:
 
-1. Download `automatic-access-4.19.5.zip` from the [GitHub release](https://github.com/EzerchE/selective-access/releases/latest#assets) and extract it into a folder.
+1. Download `automatic-access-4.19.7.zip` from the [GitHub release](https://github.com/EzerchE/selective-access/releases/latest#assets) and extract it into a folder.
 2. Open `chrome://extensions` in Chrome.
 3. Enable **Developer mode**, select **Load unpacked**, and choose the project folder.
 4. In the setup tab, choose and save your proxy. If you choose the bundled Windows gateway, first right-click `helper/install.cmd` and select **Run as administrator**. If the setup tab was closed, open the proxy settings under **Advanced** in the extension popup.

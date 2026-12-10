@@ -1,3 +1,15 @@
+# Automatic Access 4.19.7
+
+- New automatic main-page routes are saved only after the affected origin returns a response through the configured proxy. A startup or network outage with both paths unavailable leaves the learned list unchanged and does not trigger an automatic reload.
+- The confirmation uses a short-lived rule for the affected origin. It checks the root without cookies, credentials, the page path or query, and does not contact a separate connectivity-test service. A settings or navigation change cancels pending learning.
+- Existing learned and manual routes keep their current behavior. Extension permissions and Windows helper 4.19.6 are unchanged.
+
+### Türkçe
+
+- Yeni otomatik ana sayfa rotaları yalnızca ilgili hedef seçili proxy üzerinden yanıt verdikten sonra kaydedilir. Başlangıçta veya internet kesintisinde iki yol da yanıt vermezse öğrenilen listeye hedef eklenmez ve sekme otomatik yenilenmez.
+- Doğrulama, ilgili hedefe kısa süreli bir kural uygular. Kök adresi çerez, kimlik bilgisi, sayfa yolu veya sorgu göndermeden kontrol eder. Ayrı bir bağlantı test hizmeti kullanılmaz. Ayar veya gezinme değişirse bekleyen öğrenme iptal edilir.
+- Mevcut öğrenilen ve elle seçilen rotaların davranışı korunur. Eklenti izinleri ve Windows yardımcısı 4.19.6 aynı kaldı.
+
 # Automatic Access Windows helper 4.19.6
 
 - For routed HTTPS hostnames, the Windows gateway checks ordinary TLS to the resolved public address. A successful check lets the gateway use an ordinary outbound connection while the browser stays on the selected proxy. If the check fails, the gateway uses the existing ByeDPI path.

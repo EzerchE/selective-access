@@ -1,6 +1,6 @@
-# Chrome Web Store application fields — 4.19.5
+# Chrome Web Store application fields — 4.19.7
 
-Field text for automatic-access-4.19.5.zip. See [localized listings](STORE_LISTING.md) and [reviewer tests](STORE_REVIEWER_GUIDE.md). Review the actual form and uploaded package before certifying the answers.
+Field text for automatic-access-4.19.7.zip. See [localized listings](STORE_LISTING.md) and [reviewer tests](STORE_REVIEWER_GUIDE.md). Review the actual form and uploaded package before certifying the answers.
 
 ## Single purpose — English
 

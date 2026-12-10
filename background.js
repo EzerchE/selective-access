@@ -218,12 +218,15 @@ const DIRECT_RECOVERY_COOLDOWN_MS = 10 * 60_000;
 const AUTO_ROUTE_RECOVERY_GRACE_MS = 60_000;
 const MAIN_ROUTE_RELOAD_DELAY_MS = 0;
 const MAIN_DIRECT_PROBE_TIMEOUT_MS = 1_000;
+const MAIN_PROXY_PROBE_TIMEOUT_MS = 2_500;
+const MAIN_PROXY_PROBE_LEASE_MS = 4_000;
 const AUTO_DIRECT_RECHECK_INTERVAL_MS = 15 * 60_000;
 const FAILED_ROUTE_DIRECT_CHECK_INTERVAL_MS = 4_000;
 const FAILED_ROUTE_DIRECT_RETRY_MS = 6_000;
 const AUTO_DIRECT_RECHECK_TIMEOUT_MS = 800;
 const AUTO_DIRECT_RECHECK_LEASE_MS = 3_000;
 const automaticDirectChecks = new Map();
+const mainProxyChecks = new Map();
 const automaticRecheckCandidates = new Map();
 const failedRouteRetryTimers = new Map();
 const observedSocketFamilies = new Set();
@@ -554,7 +557,7 @@ routingSnapshotReady = getSettings().catch((error) => {
   console.debug("Otomatik Erişim ayarları hazırlanamadı", error);
 });
 
-function buildPacScript(settings, origins) {
+function buildPacScript(settings, origins, proxyChecks = []) {
   const directChecks = JSON.stringify(Object.fromEntries([...automaticDirectChecks]
     .filter(([, check]) => check.revision === userSettingsRevision && check.expiresAt > Date.now())
     .map(([host, check]) => [host, check.expiresAt])));
@@ -582,6 +585,7 @@ function FindProxyForURL(url, host) {
   var fallbackDomains = ${fallbackDomains};
   var ignoredDomains = ${ignoredDomains};
   var directChecks = ${directChecks};
+  var proxyChecks = ${JSON.stringify(Object.fromEntries(proxyChecks))};
   var address = host.replace(/^\\[|\\]$/g, "");
   var ipv4 = address.split(".");
   var isPrivateIpv4 = false;
@@ -631,6 +635,10 @@ function FindProxyForURL(url, host) {
   // Embedded expiry restores normal proxy selection even if the worker ends
   // during a check. Only the exact checked hostname can temporarily go direct.
   if (directChecks[host] && Date.now() < directChecks[host]) return "DIRECT";
+  // An unverified route is scoped to this origin and expires even if the
+  // service worker is stopped before it can remove the PAC entry.
+  var proxyCheck = Object.prototype.hasOwnProperty.call(proxyChecks, host) ? proxyChecks[host] : null;
+  if (proxyCheck && Date.now() < proxyCheck.expiresAt && url.indexOf(proxyCheck.origin + "/") === 0) return "${proxy}";
   var selected = learnedDomains.indexOf(host) !== -1 ? host : null;
   for (var j = 0; j < learnedDomains.length; j++) {
     var rule = learnedDomains[j];
@@ -967,8 +975,10 @@ async function refreshTabBadge(tabId) {
 
 async function applyProxy({ preserveProxyError = false } = {}) {
   const settings = await getSettings();
+  const proxyChecks = [...mainProxyChecks].filter(([, check]) =>
+    check.revision === userSettingsRevision && check.expiresAt > Date.now());
 
-  if (!settings.enabled || !hasConfiguredProxy(settings) || settings.learnedDomains.length === 0) {
+  if (!settings.enabled || !hasConfiguredProxy(settings) || (!settings.learnedDomains.length && !proxyChecks.length)) {
     await chrome.proxy.settings.clear({ scope: "regular" });
     await refreshTrackedBadges(settings);
     return { ok: true, enabled: settings.enabled };
@@ -985,7 +995,7 @@ async function applyProxy({ preserveProxyError = false } = {}) {
   const config = {
     mode: "pac_script",
     pacScript: {
-      data: buildPacScript(settings, await readAutoRouteOrigins()),
+      data: buildPacScript(settings, await readAutoRouteOrigins(), proxyChecks),
       mandatory: true
     }
   };
@@ -1257,8 +1267,8 @@ function releaseProbeSlot() {
   activeProbeCount = Math.max(0, activeProbeCount - 1);
 }
 
-async function runDirectProbe(probeUrl, timeoutMs = DIRECT_PROBE_TIMEOUT_MS, {
-  requireSuccess = false, allowRedirect = false
+async function probeOrigin(probeUrl, timeoutMs = DIRECT_PROBE_TIMEOUT_MS, {
+  requireSuccess = false, allowRedirect = false, allowClientErrors = false
 } = {}) {
   await acquireProbeSlot();
   const controller = new AbortController();
@@ -1275,12 +1285,40 @@ async function runDirectProbe(probeUrl, timeoutMs = DIRECT_PROBE_TIMEOUT_MS, {
     controller.abort();
     if (!requireSuccess) return Boolean(response);
     return (response.status >= 200 && response.status < 300) ||
-      (allowRedirect && response.type === "opaqueredirect");
+      (allowRedirect && response.type === "opaqueredirect") ||
+      (allowClientErrors && response.status >= 400 && response.status < 500 && response.status !== 407);
   } catch {
     return false;
   } finally {
     clearTimeout(timeout);
     releaseProbeSlot();
+  }
+}
+
+async function confirmMainProxyReachability(host, url, stillCurrent) {
+  const probeUrl = sanitizedProbeUrl(url);
+  const check = { origin: new URL(probeUrl).origin, revision: userSettingsRevision, expiresAt: 0 };
+  try {
+    const applied = await queueSettingsMutation(async () => {
+      if (!stillCurrent() || browserOffline() || check.revision !== userSettingsRevision ||
+          mainProxyChecks.size >= MAX_CONCURRENT_PROBES) return false;
+      check.expiresAt = Date.now() + MAIN_PROXY_PROBE_LEASE_MS;
+      mainProxyChecks.set(host, check);
+      return (await applyProxy({ preserveProxyError: true })).ok;
+    });
+    if (!applied || !stillCurrent() || browserOffline() || check.revision !== userSettingsRevision ||
+        Date.now() >= check.expiresAt) return false;
+
+    const reachable = await probeOrigin(probeUrl, MAIN_PROXY_PROBE_TIMEOUT_MS, {
+      requireSuccess: true, allowRedirect: true, allowClientErrors: probeUrl.startsWith("https:")
+    });
+    return reachable && Date.now() < check.expiresAt && check.revision === userSettingsRevision &&
+      !browserOffline() && stillCurrent();
+  } finally {
+    if (mainProxyChecks.get(host) === check) {
+      mainProxyChecks.delete(host);
+      await queueSettingsMutation(() => applyProxy({ preserveProxyError: true }));
+    }
   }
 }
 
@@ -1302,7 +1340,7 @@ function directRequestResponds(url, timeoutMs = DIRECT_PROBE_TIMEOUT_MS) {
   }
   const existing = directProbeInFlight.get(cacheKey);
   if (existing) return existing;
-  const request = runDirectProbe(probeUrl, timeoutMs)
+  const request = probeOrigin(probeUrl, timeoutMs)
     .then((reachable) => {
       directProbeCache.set(cacheKey, { at: Date.now(), reachable });
       return reachable;
@@ -1369,9 +1407,9 @@ async function maybeRecheckAutomaticDirectRoute(details, afterRouteFailure = fal
     // A failed route can rely on a normal HTTPS redirect from this origin.
     // The probe never follows it; the reloaded browser tab handles navigation.
     const probeOptions = { requireSuccess: true, allowRedirect: afterRouteFailure };
-    const first = await runDirectProbe(root, AUTO_DIRECT_RECHECK_TIMEOUT_MS, probeOptions);
+    const first = await probeOrigin(root, AUTO_DIRECT_RECHECK_TIMEOUT_MS, probeOptions);
     const second = first && Date.now() < check.expiresAt && revision === userSettingsRevision &&
-      await runDirectProbe(root, AUTO_DIRECT_RECHECK_TIMEOUT_MS, probeOptions);
+      await probeOrigin(root, AUTO_DIRECT_RECHECK_TIMEOUT_MS, probeOptions);
     if (!second || Date.now() >= check.expiresAt || revision !== userSettingsRevision) {
       await appendDebug("automatic-direct-check", { host, reachable: false, decision: "keep-route" });
       return false;
@@ -2312,10 +2350,10 @@ function pruneUnverifiedRoutes(now = Date.now()) {
   });
 }
 
-function commitLearnedRoute(host, details, error) {
+function commitLearnedRoute(host, details, error, stillCurrent) {
   return queueRouteHealth(() => queueSettingsMutation(async () => {
     const latest = await getSettings();
-    if (!latest.enabled || browserOffline() || isLocalHost(host) || isCovered(host, latest.ignoredDomains)) {
+    if (!stillCurrent() || !latest.enabled || browserOffline() || isLocalHost(host) || isCovered(host, latest.ignoredDomains)) {
       return { added: false, skipped: true, learnedDomains: latest.learnedDomains };
     }
     if (isRouted(host, latest)) {
@@ -2374,6 +2412,8 @@ async function reportGenericMainFrameFailure(details, settings) {
 
 async function learnAndRetry(details) {
   if (browserOffline() || !isRetryableError(details)) return;
+  const revision = userSettingsRevision;
+  const navigation = tabNavigationEpochs.get(details.tabId);
 
   // The candidate counters and the reload cooldown decide this whole function,
   // and after a worker restart they live in session storage until this settles.
@@ -2566,9 +2606,19 @@ async function learnAndRetry(details) {
       tabId: details.tabId, host, error, count: candidate.count
     });
   }
-  detectionCandidates.delete(candidate.key);
+  const stillCurrent = () => revision === userSettingsRevision &&
+    navigation === tabNavigationEpochs.get(details.tabId) && detectionCandidates.get(candidate.key) === candidate.record;
+  if (details.type === "main_frame") {
+    const reachable = await confirmMainProxyReachability(host, details.url, stillCurrent);
+    await appendDebug("learning-proxy-check", { tabId: details.tabId, host, reachable });
+    if (!reachable) {
+      if (stillCurrent()) detectionCandidates.delete(candidate.key);
+      return;
+    }
+  }
 
-  const committed = await commitLearnedRoute(host, details, error);
+  const committed = await commitLearnedRoute(host, details, error, stillCurrent);
+  if (stillCurrent()) detectionCandidates.delete(candidate.key);
   if (committed.skipped || !committed.added) return;
   const { learnedDomains, now, applied } = committed;
   await markRouteProvisional(host, now, details.type);

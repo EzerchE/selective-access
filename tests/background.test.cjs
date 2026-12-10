@@ -94,6 +94,9 @@ let notificationPermission = "granted";
 let notificationCreateError = null;
 const directlyReachableHosts = new Set();
 const directProbeUrls = [];
+const learningProxyProbes = [];
+const unreachableThroughLearningProxy = new Set();
+let learningProxyHook = null;
 let directProbeHook = null;
 const directProbeStatuses = new Map();
 const delayedProbeHosts = new Set();
@@ -303,8 +306,15 @@ const fetch = async (url, options = {}) => {
     throw new Error("gateway health unavailable");
   }
   if (options.method === "GET" && options.headers?.Range === "bytes=0-0") {
-    directProbeUrls.push(String(url));
     const host = new URL(url).hostname;
+    const checks = JSON.parse(proxyConfig?.pacScript?.data.match(/var proxyChecks = (.+);/)?.[1] || "{}");
+    if (Object.hasOwn(checks, host) && evaluatePac(proxyConfig.pacScript.data)(String(url), host) !== "DIRECT") {
+      learningProxyProbes.push({ url: String(url), cache: options.cache, credentials: options.credentials });
+      if (learningProxyHook) await learningProxyHook(host);
+      if (unreachableThroughLearningProxy.has(host)) throw new Error("proxy route unavailable");
+      return { ok: true, status: 200 };
+    }
+    directProbeUrls.push(String(url));
     if (directProbeHook) await directProbeHook(String(url), options);
     activeDirectProbes += 1;
     maxActiveDirectProbes = Math.max(maxActiveDirectProbes, activeDirectProbes);
@@ -2620,6 +2630,48 @@ async function waitForDebugFlush() {
   assert.equal(storage.learnedDomains.includes("outage.example"), false);
   assert.equal(reloads.length, outageReloads);
   assert.equal(directProbeUrls.length, outageProbes);
+
+  // A LAN may report online before the internet connection becomes available.
+  // A DNS failure during that period must not add a route or retry the tab.
+  const startup = { tabId: 415, type: "main_frame", url: "https://startup.example/private?q=hidden" };
+  await send({ type: "saveSettings", patch: { learnedDomains: [] } });
+  const startupReloads = reloads.length;
+  unreachableThroughLearningProxy.add("startup.example");
+  try {
+    await listeners.requestError({ ...startup, error: "net::ERR_NAME_NOT_RESOLVED" });
+    assert.deepEqual([...storage.learnedDomains], []);
+    assert.equal(reloads.length, startupReloads);
+    assert.equal(proxyConfig, null, "the failed confirmation removes the temporary proxy setting");
+    assert.deepEqual(learningProxyProbes.at(-1), {
+      url: "https://startup.example/", cache: "no-store", credentials: "omit"
+    });
+  } finally {
+    unreachableThroughLearningProxy.delete("startup.example");
+  }
+  await listeners.requestError({ ...startup, error: "net::ERR_NAME_NOT_RESOLVED" });
+  assert.ok(storage.learnedDomains.includes("startup.example"), "a reachable proxy still confirms a cold-start route");
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(reloads.length, startupReloads + 1, "only the verified route retries the navigation");
+
+  const changedDuringCheck = { ...startup, url: "https://settings-change.example/" };
+  let enterProxyProbe;
+  const enteredProxyProbe = new Promise(resolve => { enterProxyProbe = resolve; });
+  let finishProxyProbe;
+  const pendingProxyProbe = new Promise(resolve => { finishProxyProbe = resolve; });
+  learningProxyHook = async () => { enterProxyProbe(); await pendingProxyProbe; };
+  try {
+    const pendingLearning = listeners.requestError({ ...changedDuringCheck, error: "net::ERR_NAME_NOT_RESOLVED" });
+    await enteredProxyProbe;
+    await send({ type: "saveSettings", patch: { enabled: false } });
+    finishProxyProbe();
+    await pendingLearning;
+    assert.equal(storage.learnedDomains.includes("settings-change.example"), false);
+    assert.equal(proxyConfig, null, "a late response cannot restore routes after the user disables the extension");
+  } finally {
+    learningProxyHook = null;
+    finishProxyProbe();
+    await send({ type: "saveSettings", patch: { enabled: true } });
+  }
 
   // A hotspot can be online locally while the proxy on another machine is
   // unreachable. Keep the route until the exact hostname answers directly.
