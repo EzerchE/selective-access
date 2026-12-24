@@ -72,7 +72,7 @@ const popupHtml = fs.readFileSync(path.join(root, "popup.html"), "utf8");
 if (/<script\b[^>]*\bsrc=["']https?:\/\//i.test(popupHtml)) {
   fail("Popup uzak JavaScript yuklememelidir.");
 }
-if (!popupHtml.includes('href="https://buymeacoffee.com/ezerche"') ||
+if (!popupHtml.includes('href="https://donate.ezerche.com"') ||
     !popupHtml.includes('rel="noopener noreferrer"')) {
   fail("Popup destek baglantisi guvenli harici baglanti nitelikleriyle bulunmalidir.");
 }
