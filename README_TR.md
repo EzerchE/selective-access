@@ -6,7 +6,7 @@ Otomatik Erişim, Edge ve Chrome için bir tarayıcı eklentisidir. Çalışan b
 
 [Chrome’a ekle](https://chromewebstore.google.com/detail/automatic-access/odfkihlhaeapopopacolhihdjdjbddeh?hl=tr) · [Edge’e ekle](https://microsoftedge.microsoft.com/addons/detail/inlkjdjejdkmegncbjbfdgibghpbkhpf) · [Elle kurulum](#elle-kurulum)
 
-Güncel sürüm: **4.19.7**. [GitHub’dan indir](https://github.com/EzerchE/selective-access/releases/latest). Tam alan adı veya alt alanları içeren site kapsamı ekleyebilirsiniz. [Sürüm notları](RELEASE_NOTES.md).
+Güncel sürüm: **4.19.8**. [GitHub’dan indir](https://github.com/EzerchE/selective-access/releases/latest). Tam alan adı veya alt alanları içeren site kapsamı ekleyebilirsiniz. [Sürüm notları](RELEASE_NOTES.md).
 
 **Windows yardımcısı 4.19.6**, seçilen Özel ağ ve alt ağda değişen IPv4 adresini izler. Geçit, uyumlu yönlendirilmiş hedeflerde normal TLS bağlantısını kullanabilir.
 
@@ -76,7 +76,7 @@ Yardımcı, yerel SOCKS5 geçidini, yönlendirilen istekler için şifreli DNS v
 
 Eklentiyi Chrome’a GitHub’dan yüklemek için:
 
-1. [GitHub sürümünden](https://github.com/EzerchE/selective-access/releases/latest#assets) `automatic-access-4.19.7.zip` dosyasını indirin ve bir klasöre çıkarın.
+1. [GitHub sürümünden](https://github.com/EzerchE/selective-access/releases/latest#assets) `automatic-access-4.19.8.zip` dosyasını indirin ve bir klasöre çıkarın.
 2. Chrome'da `chrome://extensions` sayfasını açın.
 3. **Geliştirici modu**nu açın ve **Paketlenmemiş öğe yükle** ile proje klasörünü seçin.
 4. Kurulum sekmesinde proxy’nizi seçip kaydedin. Hazır Windows geçidini seçerseniz önce `helper/install.cmd` dosyasına sağ tıklayıp **Yönetici olarak çalıştır** seçeneğini kullanın. Kurulum sekmesini kapattıysanız eklentinin **Gelişmiş** bölümündeki proxy ayarlarını açın.
