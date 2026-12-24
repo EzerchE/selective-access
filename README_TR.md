@@ -103,7 +103,6 @@ Paylaşım denetimi, Windows'un hizmete özel güvenlik duvarı kuralını eşle
 
 Hazır geçit, aynı yönlendirilmiş hedefin eş zamanlı şifreli DNS sorgularını birleştirir. Başarılı yanıtları kalan DNS ömrünü aşmadan, en fazla 30 saniye yalnız süreç belleğinde tutar; başarısız yanıtlar önbelleğe alınmaz. Mevcut çözümleyicilerden son başarılı olan önce denenir; böylece her yeni alt kaynak için erişilemeyen çözümleyicide tekrar beklenmez. Ağ değişince bu durum temizlenir. Yalnız yönlendirilmiş bağlantılar hızlandırılır; normal trafik, sistem DNS'i, öğrenme eşikleri ve tam alan adı eşleştirmesi değişmez. Tarayıcının ilk doğrudan denemesinin süresi ağın yanıtına bağlı kalır.
 
-
 İçerik filtresi bir engelleme sayfası döndürdüğünde de kendi seçtiğiniz siteyi yönlendirebilirsiniz: o sayfada eklentiyi açın, **Şimdi geçide al** seçeneğine basın ve **Ctrl+F5** ile yenileyin. Bu işlem yalnız o alan adının rotasını değiştirir. Her HTTP hatası veya filtre sayfası otomatik olarak erişim engeli sayılmaz. Cihazdaki güvenlik yazılımı proxy trafiğini de filtreleyebilir; sertifika doğrulaması açık kalır.
 
 ## Güncelleme
@@ -193,12 +192,10 @@ Denetim; izin-belge uyumunu, hassas veri ve genel hedef adlarını, yasaklı DNS
 
 Projenin özgün kodu MIT lisanslıdır. Birlikte dağıtılan üçüncü taraf bileşenler kendi lisans koşullarına tabidir.
 
-<p align="center">
-  <a href="https://buymeacoffee.com/ezerche">
-    <img src="assets/support-button.svg" alt="Bir kahve ısmarla" width="220">
-  </a>
-</p>
-
 ## Gizlilik ve mağaza gönderimi
 
 [Gizlilik bildirimi](PRIVACY_TR.md), [İngilizce politika](PRIVACY.md), [mağaza metinleri ve inceleme adımları](STORE_LISTING.md) ile [hazırlık durumu](STORE_READINESS.md) belgelerine bakın. Hedef alan adları seçilen proxy'ye; yerel yardımcı kullanılırsa şifreli DNS sağlayıcılarına ulaşır. HTTP içeriği proxy işletmecisince okunabilir; HTTPS uçtan uca şifreli kalır. Geliştirici telemetrisi ve uzaktan çalıştırılabilir kod yoktur.
+
+## Destek
+
+[Geliştirmeyi destekle](https://donate.ezerche.com). Katkılar gönüllüdür; satın alma veya özellik açma işlemi değildir.

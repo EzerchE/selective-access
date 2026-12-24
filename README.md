@@ -103,7 +103,6 @@ The sharing controller enables the service SID before starting the relay, so Win
 
 The bundled gateway combines concurrent encrypted-DNS lookups for the same routed hostname. Successful answers stay only in process memory for their remaining DNS lifetime, capped at 30 seconds; failures are not cached. It tries the last successful existing resolver first, avoiding repeated waits for an unavailable resolver across new dependency names. Network changes clear this state. This optimization applies only to routed connections; it does not change ordinary traffic, system DNS, learning thresholds or hostname matching. The browser's initial direct attempt remains dependent on the network's response time.
 
-
 To route a site you choose even when a content filter returns a completed block page, open the extension on that page, select **Route now**, then reload with **Ctrl+F5**. This changes routing only for that hostname. The extension does not automatically treat every HTTP error or filter page as an access restriction. Device-level security software may still filter proxy traffic; certificate validation remains enabled.
 
 ## Updating
@@ -191,12 +190,10 @@ The audit checks permission/documentation alignment, sensitive data, public targ
 
 Original project code is licensed under the MIT License. Bundled third-party components remain subject to their own licenses.
 
-<p align="center">
-  <a href="https://buymeacoffee.com/ezerche">
-    <img src="assets/support-button.svg" alt="Buy me a coffee" width="220">
-  </a>
-</p>
-
 ## Privacy and store submission
 
 See [Privacy and data use](PRIVACY.md), [Türkçe gizlilik](PRIVACY_TR.md), [store listing and reviewer instructions](STORE_LISTING.md), and [verified preparation status](STORE_READINESS.md). Target hostnames reach the selected proxy, and the bundled helper uses encrypted DNS providers. Unencrypted HTTP traffic is readable by a proxy operator; HTTPS stays end-to-end encrypted. The extension has no developer telemetry or remote executable code. Optional support links open only after a click.
+
+## Support
+
+[Support development](https://donate.ezerche.com). Contributions are voluntary; they do not purchase or unlock features.

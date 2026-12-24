@@ -18,6 +18,7 @@ const publicHostAllowlist = new Set([
   "cloudflare-dns.com",
   "developer.chrome.com",
   "dns.google",
+  "donate.ezerche.com",
   "github.com",
   "globalping.io",
   "microsoft.net",
