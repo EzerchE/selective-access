@@ -1,3 +1,13 @@
+# Automatic Access 4.19.8
+
+- The optional support button now opens the shared EzerchE donation page at https://donate.ezerche.com.
+- Routing, permissions, data handling and Windows helper 4.19.6 are unchanged. No account, payment or contribution is required.
+
+### Türkçe
+
+- İsteğe bağlı destek düğmesi artık https://donate.ezerche.com ortak EzerchE bağış sayfasını açar.
+- Yönlendirme, izinler, veri işleme ve Windows yardımcısı 4.19.6 aynı kaldı. Hesap, ödeme veya katkı zorunlu değildir.
+
 # Automatic Access 4.19.7
 
 - New automatic main-page routes are saved only after the affected origin returns a response through the configured proxy. A startup or network outage with both paths unavailable leaves the learned list unchanged and does not trigger an automatic reload.
