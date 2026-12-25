@@ -310,7 +310,7 @@ const fetch = async (url, options = {}) => {
     const checks = JSON.parse(proxyConfig?.pacScript?.data.match(/var proxyChecks = (.+);/)?.[1] || "{}");
     if (Object.hasOwn(checks, host) && evaluatePac(proxyConfig.pacScript.data)(String(url), host) !== "DIRECT") {
       learningProxyProbes.push({ url: String(url), cache: options.cache, credentials: options.credentials });
-      if (learningProxyHook) await learningProxyHook(host);
+      if (learningProxyHook) await learningProxyHook(host, options);
       if (unreachableThroughLearningProxy.has(host)) throw new Error("proxy route unavailable");
       return { ok: true, status: 200 };
     }
@@ -2672,6 +2672,46 @@ async function waitForDebugFlush() {
     finishProxyProbe();
     await send({ type: "saveSettings", patch: { enabled: true } });
   }
+
+  const manualOrigin = "https://app.manual-check.example/";
+  const manualPatch = { addRoute: "*.manual-check.example" };
+  const manualMessage = {
+    type: "saveSettings", patch: manualPatch, routeProbeUrl: manualOrigin + "account?token=fixture"
+  };
+  const manualProbes = learningProxyProbes.length;
+  const manualReloads = reloads.length;
+  const existingRoutes = [...storage.learnedDomains];
+  learningProxyHook = (_host, { signal }) => new Promise((_, reject) => {
+    signal.addEventListener("abort", () => reject(new Error("proxy probe timed out")), { once: true });
+  });
+  try {
+    const failed = await send(manualMessage);
+    assert.equal(failed.ok, false);
+    assert.equal(failed.error, getMessage("manualRouteProxyFailed"));
+    assert.deepEqual([...storage.learnedDomains], existingRoutes);
+    const pac = evaluatePac(proxyConfig.pacScript.data);
+    assert.equal(pac(manualOrigin, "app.manual-check.example"), "DIRECT");
+    assert.equal(pac("https://startup.example/", "startup.example"), "SOCKS5 proxy.example:1082; DIRECT");
+    await new Promise(resolve => setTimeout(resolve, 60));
+    assert.equal(reloads.length, manualReloads);
+    assert.deepEqual(learningProxyProbes.slice(manualProbes), [
+      { url: manualOrigin, cache: "no-store", credentials: "omit" }
+    ]);
+  } finally {
+    learningProxyHook = null;
+  }
+  workerNavigator["onLine"] = false;
+  try {
+    assert.equal((await send(manualMessage)).error, getMessage("manualRouteOffline"));
+    assert.equal(learningProxyProbes.length, manualProbes + 1);
+    assert.deepEqual([...storage.learnedDomains], existingRoutes);
+  } finally {
+    workerNavigator["onLine"] = true;
+  }
+  assert.equal((await send(manualMessage)).ok, true);
+  assert.ok(storage.learnedDomains.includes(manualPatch.addRoute));
+  assert.equal(learningProxyProbes.length, manualProbes + 2, "only an explicit retry starts another check");
+  assert.equal(reloads.length, manualReloads);
 
   // A hotspot can be online locally while the proxy on another machine is
   // unreachable. Keep the route until the exact hostname answers directly.

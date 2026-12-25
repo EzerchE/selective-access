@@ -9,6 +9,10 @@
   "autoSiteScopeHint": { "message": "Applies to newly learned pages. Add services on different domains separately." },
   "invalidRouteDomain": { "message": "Enter a valid site domain or URL. Whole-site routes require a registrable domain." },
   "ignoredRouteDomain": { "message": "Remove this domain from the ignored list before adding the route." },
+  "manualRouteProxyRequired": { "message": "Turn on Automatic Access and configure a proxy before adding a route." },
+  "manualRouteProxyFailed": { "message": "Route not saved. The site did not return a usable response through the selected proxy. Check the proxy address, port, and whether the server is running, then try again." },
+  "manualRouteOffline": { "message": "Route not saved. Reconnect to the internet and try again." },
+  "manualRouteSettingsChanged": { "message": "Route not saved. Check your proxy settings and try adding the route again." },
   "accessDisabled": {
     "message": "Automatic access is off"
   },

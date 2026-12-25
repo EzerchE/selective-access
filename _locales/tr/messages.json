@@ -9,6 +9,10 @@
   "autoSiteScopeHint": { "message": "Yeni öğrenilen sayfalara uygulanır. Başka alan adlarındaki hizmetleri ayrıca ekleyin." },
   "invalidRouteDomain": { "message": "Geçerli bir alan adı veya site adresi girin. Tüm site kapsamı için kaydedilebilir bir kök alan adı gerekir." },
   "ignoredRouteDomain": { "message": "Rotayı eklemeden önce bu alan adını yoksayılanlar listesinden çıkarın." },
+  "manualRouteProxyRequired": { "message": "Rota eklemek için Otomatik Erişim'i açın ve bir proxy yapılandırın." },
+  "manualRouteProxyFailed": { "message": "Rota kaydedilmedi. Site, seçili proxy üzerinden kullanılabilir bir yanıt vermedi. Proxy adresini, portunu ve sunucunun çalıştığını kontrol edip tekrar deneyin." },
+  "manualRouteOffline": { "message": "Rota kaydedilmedi. İnternete yeniden bağlanıp tekrar deneyin." },
+  "manualRouteSettingsChanged": { "message": "Rota kaydedilmedi. Proxy ayarlarınızı kontrol edip rotayı yeniden ekleyin." },
   "accessDisabled": {
     "message": "Otomatik erişim kapalı"
   },

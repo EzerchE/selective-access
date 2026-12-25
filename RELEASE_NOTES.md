@@ -1,3 +1,15 @@
+# Automatic Access 4.19.9 — Manual proxy route verification
+
+- Manual site and domain routes are saved only after the destination responds through the selected proxy. The check uses the origin root without credentials, cookies, paths or query parameters.
+- When the check fails, the popup explains what to check. The route list stays intact and the extension waits for the user to try again.
+- The Windows helper remains at 4.19.6. Existing helper installations do not require an update.
+
+### Türkçe
+
+- Elle eklenen site ve alan adı rotaları, hedef seçilen proxy üzerinden yanıt verdikten sonra kaydedilir. Kontrol, kök adrese kimlik bilgisi, çerez, sayfa yolu veya sorgu göndermeden yapılır.
+- Kontrol başarısız olursa açılır panel neyin denetleneceğini gösterir. Rota listesi korunur ve eklenti kullanıcının tekrar denemesini bekler.
+- Windows yardımcısı 4.19.6 sürümünde kalıyor. Mevcut yardımcı kurulumunu güncellemeniz gerekmez.
+
 # Automatic Access 4.19.8
 
 - The optional support button now opens the shared EzerchE donation page at https://donate.ezerche.com.
