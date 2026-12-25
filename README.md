@@ -6,7 +6,7 @@ Automatic Access is a browser extension for Edge and Chrome. Choose a working pr
 
 [Install for Chrome](https://chromewebstore.google.com/detail/automatic-access/odfkihlhaeapopopacolhihdjdjbddeh) · [Install for Edge](https://microsoftedge.microsoft.com/addons/detail/inlkjdjejdkmegncbjbfdgibghpbkhpf) · [Manual installation](#manual-installation)
 
-Current version: **4.19.8**. [Download on GitHub](https://github.com/EzerchE/selective-access/releases/latest). Add exact hostnames or choose site scope to include subdomains. See [release notes](RELEASE_NOTES.md).
+Current version: **4.19.9**. [Download on GitHub](https://github.com/EzerchE/selective-access/releases/latest). Add exact hostnames or choose site scope to include subdomains. See [release notes](RELEASE_NOTES.md).
 
 **Windows helper 4.19.6** follows a changed IPv4 address on the selected Private network and subnet. Its gateway can use ordinary TLS for compatible routed destinations.
 
@@ -76,7 +76,7 @@ The helper adds a local SOCKS5 endpoint, encrypted DNS for routed requests with 
 
 To load the extension from GitHub in Chrome:
 
-1. Download `automatic-access-4.19.8.zip` from the [GitHub release](https://github.com/EzerchE/selective-access/releases/latest#assets) and extract it into a folder.
+1. Download `automatic-access-4.19.9.zip` from the [GitHub release](https://github.com/EzerchE/selective-access/releases/latest#assets) and extract it into a folder.
 2. Open `chrome://extensions` in Chrome.
 3. Enable **Developer mode**, select **Load unpacked**, and choose the project folder.
 4. In the setup tab, choose and save your proxy. If you choose the bundled Windows gateway, first right-click `helper/install.cmd` and select **Run as administrator**. If the setup tab was closed, open the proxy settings under **Advanced** in the extension popup.

@@ -1300,7 +1300,10 @@ async function confirmMainProxyReachability(host, url, stillCurrent) {
   const check = { origin: new URL(probeUrl).origin, revision: userSettingsRevision, expiresAt: 0 };
   try {
     const applied = await queueSettingsMutation(async () => {
-      if (!stillCurrent() || browserOffline() || check.revision !== userSettingsRevision ||
+      const settings = await getSettings();
+      if (!stillCurrent() || browserOffline() || !settings.enabled || !hasConfiguredProxy(settings) ||
+          isCovered(host, settings.ignoredDomains) || check.revision !== userSettingsRevision ||
+          mainProxyChecks.get(host)?.revision === check.revision ||
           mainProxyChecks.size >= MAX_CONCURRENT_PROBES) return false;
       check.expiresAt = Date.now() + MAIN_PROXY_PROBE_LEASE_MS;
       mainProxyChecks.set(host, check);
@@ -1318,6 +1321,37 @@ async function confirmMainProxyReachability(host, url, stillCurrent) {
     if (mainProxyChecks.get(host) === check) {
       mainProxyChecks.delete(host);
       await queueSettingsMutation(() => applyProxy({ preserveProxyError: true }));
+    }
+  }
+}
+
+async function confirmManualRoutes(domains, requestedUrl, stillCurrent) {
+  const settings = await getSettings();
+  if (!settings.enabled || !hasConfiguredProxy(settings)) throw new Error(t("manualRouteProxyRequired"));
+  if (browserOffline()) throw new Error(t("manualRouteOffline"));
+
+  let enteredOrigin;
+  if (typeof requestedUrl === "string" && requestedUrl.trim()) {
+    try {
+      const input = requestedUrl.trim();
+      enteredOrigin = new URL(sanitizedProbeUrl(input.includes("://") ? input : "https://" + input));
+    } catch {}
+  }
+
+  for (const rule of domains) {
+    const base = SiteScope.base(rule);
+    if (!base.includes(".") || isLocalHost(base)) throw new Error(t("invalidRouteDomain"));
+    const enteredHost = enteredOrigin && normalizeDomain(enteredOrigin.hostname);
+    const useEnteredOrigin = enteredHost && !isLocalHost(enteredHost) && SiteScope.matches(enteredHost, rule);
+    const host = useEnteredOrigin ? enteredHost : base;
+    if (isCovered(base, settings.ignoredDomains) || isCovered(host, settings.ignoredDomains)) {
+      throw new Error(t("ignoredRouteDomain"));
+    }
+    const url = useEnteredOrigin ? enteredOrigin.href : "https://" + base + "/";
+    if (!await confirmMainProxyReachability(host, url, stillCurrent)) {
+      if (!stillCurrent()) throw new Error(t("manualRouteSettingsChanged"));
+      if (browserOffline()) throw new Error(t("manualRouteOffline"));
+      throw new Error(t("manualRouteProxyFailed"));
     }
   }
 }
@@ -3186,14 +3220,24 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       case "saveSettings":
       {
         const patch = message.patch || {};
-        userSettingsRevision += 1;
+        const revision = ++userSettingsRevision;
         const manualDomains = normalizeRoutes([
           ...(Array.isArray(patch.manualRouteDomains) ? patch.manualRouteDomains : []),
           ...(patch.addRoute === undefined ? [] : [patch.addRoute])
         ]);
-        const state = manualDomains.length
-          ? await queueRouteHealth(() => queueSettingsMutation(() => saveSettingsUnlocked(patch, { manualDomains })))
-          : await saveSettings(patch);
+        if (manualDomains.length) {
+          const stillCurrent = () => revision === userSettingsRevision;
+          const proxyFields = ["enabled", "proxyMode", "proxyType", "proxyHost", "proxyPort"];
+          if (proxyFields.some(field => Object.hasOwn(patch, field))) throw new Error(t("manualRouteSettingsChanged"));
+          await confirmManualRoutes(manualDomains, message.routeProbeUrl, stillCurrent);
+          const state = await queueRouteHealth(() => queueSettingsMutation(() => {
+            if (!stillCurrent()) throw new Error(t("manualRouteSettingsChanged"));
+            if (browserOffline()) throw new Error(t("manualRouteOffline"));
+            return saveSettingsUnlocked(patch, { manualDomains });
+          }));
+          return { ok: true, state };
+        }
+        const state = await saveSettings(patch);
         return { ok: true, state };
       }
       case "reapply":

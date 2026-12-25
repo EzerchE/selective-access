@@ -56,6 +56,7 @@ const elements = {
 const EXPECTED_SCHEMA_VERSION = 12;
 
 let currentHost = null;
+let currentOrigin = null;
 let currentTabId = null;
 let currentState = null;
 let protocolReady = true;
@@ -426,13 +427,17 @@ async function loadCurrentTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   currentTabId = Number.isInteger(tab?.id) ? tab.id : null;
   currentHost = null;
+  currentOrigin = null;
   for (const rawUrl of [tab?.pendingUrl, tab?.url]) {
     if (!rawUrl) continue;
     try {
       const url = new URL(rawUrl);
       if (!["http:", "https:"].includes(url.protocol)) continue;
       currentHost = normalizeDomain(url.hostname);
-      if (currentHost) break;
+      if (currentHost) {
+        currentOrigin = url.origin;
+        break;
+      }
     } catch {}
   }
 
@@ -460,7 +465,7 @@ function setBusy(busy) {
   elements.addRoute.disabled = busy || !protocolReady || currentState?.proxyMode === "unset";
 }
 
-async function save(patch = {}) {
+async function save(patch = {}, routeProbeUrl) {
   if (!protocolReady) {
     showNotice(t("refreshBeforeContinue"), true);
     return;
@@ -476,7 +481,8 @@ async function save(patch = {}) {
       .map(normalizeDomain).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const response = await sendMessage({
       type: "saveSettings",
-      patch: changes
+      patch: changes,
+      ...(routeProbeUrl ? { routeProbeUrl } : {})
     });
     const stateResponse = await sendMessage({ type: "getState" });
     render(stateResponse.state);
@@ -492,6 +498,9 @@ async function save(patch = {}) {
     }
   } catch (error) {
     showNotice(error.message, true);
+    if (patch.addRoute || patch.manualRouteDomains?.length) {
+      elements.notice.scrollIntoView?.({ block: "nearest" });
+    }
   } finally {
     setBusy(false);
   }
@@ -647,7 +656,8 @@ elements.routeForm.addEventListener("submit", event => {
   if (saving || elements.addRoute.disabled) return;
   const route = selectedRoute();
   if (!route) return showNotice(t("invalidRouteDomain"), true);
-  return save({ addRoute: route });
+  const input = elements.routeInput.value;
+  return save({ addRoute: route }, input === currentHost ? currentOrigin : input);
 });
 
 elements.siteAction.addEventListener("click", () => {
@@ -658,6 +668,10 @@ elements.siteAction.addEventListener("click", () => {
     return;
   }
 
+  if (elements.siteAction.dataset.mode === "add") {
+    return save({ addRoute: currentHost }, currentOrigin);
+  }
+
   const removed = elements.siteAction.dataset.mode === "removeScope" ? elements.siteAction.dataset.scopeRule :
     elements.siteAction.dataset.mode === "remove" ? currentHost : null;
   const nextDomains = removed
@@ -666,8 +680,7 @@ elements.siteAction.addEventListener("click", () => {
 
   save({
     learnedDomains: nextDomains,
-    ignoredDomains: withoutCover(ignoredDomains, currentHost),
-    manualRouteDomains: elements.siteAction.dataset.mode === "add" ? [currentHost] : []
+    ignoredDomains: withoutCover(ignoredDomains, currentHost)
   });
 });
 

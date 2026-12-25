@@ -1,4 +1,4 @@
-# Browser store listings — 4.19.8
+# Browser store listings — 4.19.9
 
 Copy each locale into its corresponding listing. Names and short descriptions match the packaged locale catalogues. Preparation is not store approval.
 
@@ -40,7 +40,7 @@ HTTPS certificate validation remains enabled. HTTP/SOCKS proxy transport does no
 Free and open source. No product account or subscription is required. The optional donation link unlocks no feature. Use only where authorized. Results depend on the destination, network and selected proxy; not every restriction or failure can be resolved, and first attempts can take time.
 
 
-4.19.8 update: The optional support link opens donate.ezerche.com. Routing, permissions and the Windows helper are unchanged.
+4.19.9 update: Manual routes are saved only after the destination responds through the selected proxy. A failed check shows a warning and does not automatically retry.
 
 ## Türkçe
 
@@ -80,7 +80,7 @@ HTTPS sertifika doğrulaması açık kalır. HTTP/SOCKS aktarımı bağlantı ü
 Ücretsiz ve açık kaynaklıdır. Ürün hesabı veya abonelik gerekmez. Bağış bağlantısı hiçbir özelliği açmak için zorunlu değildir. Yalnız yetkili olduğunuz durumlarda kullanın. Sonuç hedefe, ağa ve proxy'ye bağlıdır; her kısıtlama veya hata çözülemez ve ilk denemeler zaman alabilir.
 
 
-4.19.8 güncellemesi: İsteğe bağlı destek bağlantısı donate.ezerche.com adresini açar. Yönlendirme, izinler ve Windows yardımcısı aynı kaldı.
+4.19.9 güncellemesi: Elle eklenen rotalar, hedef seçilen proxy üzerinden yanıt verdikten sonra kaydedilir. Kontrol başarısız olursa uyarı gösterilir ve otomatik tekrar yapılmaz.
 
 ## Chrome Web Store opening paragraphs
 
@@ -116,7 +116,7 @@ Chrome’da bir site açılmıyor mu? Otomatik Erişim, desteklenen bağlantı h
 
 ## Upload assets
 
-- Store upload: dist/automatic-access-4.19.8.zip ONLY, not the repository or helper archive.
+- Store upload: dist/automatic-access-4.19.9.zip ONLY, not the repository or helper archive.
 - Screenshots: assets/store/screenshot-routing.png and assets/store/screenshot-setup.png, 1280×800; optional dark image: assets/store/screenshot-routing-dark.png.
 - Optional promotional tile: assets/store/promo-small.png, 440×280.
 - Store icon: assets/icon-128.png, 128×128.

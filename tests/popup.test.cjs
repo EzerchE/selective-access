@@ -127,6 +127,7 @@ function createContext(options = {}) {
           return { ok: true, tabId: message.tabId, host: options.fallbackHost || null };
         }
         if (message.type === "saveSettings") {
+          if (options.saveError) return { ok: false, error: options.saveError };
           currentState = { ...currentState, ...message.patch, applyResult: { ok: true } };
           if (options.staleAfterSave) currentState = { ...currentState, schemaVersion: 7 };
           return { ok: true, state: currentState };
@@ -470,7 +471,7 @@ function lastSavePatch(sent) {
     siteAction.dispatch("click");
     await settle();
     assert.deepEqual(lastSavePatch(sent).learnedDomains, ["blocked.example"]);
-    assert.deepEqual(lastSavePatch(sent).manualRouteDomains, []);
+    assert.equal(lastSavePatch(sent).addRoute, undefined);
   }
 
   // An unrouted tab offers to route it.
@@ -482,11 +483,26 @@ function lastSavePatch(sent) {
     assert.equal(document.querySelector("#siteAction").dataset.mode, "add");
     document.querySelector("#siteAction").dispatch("click");
     await settle();
-    assert.deepEqual(
-      lastSavePatch(sent).learnedDomains,
-      ["blocked.example", "portal.example"]
-    );
-    assert.deepEqual(lastSavePatch(sent).manualRouteDomains, ["portal.example"]);
+    assert.equal(lastSavePatch(sent).addRoute, "portal.example");
+    assert.equal(sent.find(message => message.type === "saveSettings").routeProbeUrl, "https://portal.example");
+  }
+
+  // A rejected proxy check is visible and leaves another attempt up to the user.
+  {
+    const warning = messages.manualRouteProxyFailed.message;
+    const { document, sent } = createContext({
+      state: baseState({ learnedDomains: [] }),
+      saveError: warning
+    });
+    await settle();
+    const siteAction = document.querySelector("#siteAction");
+    siteAction.dispatch("click");
+    await settle();
+    assert.equal(document.querySelector("#notice").textContent, warning);
+    assert.equal(document.querySelector("#notice").hidden, false);
+    assert.equal(siteAction.disabled, false);
+    assert.equal(siteAction.dataset.mode, "add");
+    assert.equal(sent.filter(message => message.type === "saveSettings").length, 1);
   }
 
   // An ignored tab offers to restore it instead.
